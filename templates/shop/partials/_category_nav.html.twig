@@ -22,7 +22,6 @@
             aria-controls="shop-category-nav-sheet"
         >
             <span class="shop-category-nav__toggle-text">
-                <span class="shop-category-nav__toggle-label">{{ 'shop.category.menu_toggle'|trans }}</span>
                 {% if activeNavLabel %}
                     <span class="shop-category-nav__toggle-current">
                         {% if activeNavParent %}
@@ -31,6 +30,8 @@
                         {% endif %}
                         <span class="shop-category-nav__toggle-value">{{ activeNavLabel }}</span>
                     </span>
+                {% else %}
+                    <span class="shop-category-nav__toggle-label">{{ 'shop.category.menu_toggle'|trans }}</span>
                 {% endif %}
             </span>
             <i class="shop-category-nav__toggle-icon" aria-hidden="true"></i>

@@ -55,38 +55,26 @@
 {% set subcategoryNavItems = subcategoryNavItems|default([]) %}
 {% set hasSubcategoryNav = subcategoryNavItems is not empty %}
 
+
 <div class="shop-catalog{% if showFilters|default(false) %} shop-catalog--with-filters{% endif %}">
-    {% if showFilters|default(false) or hasSubcategoryNav %}
+    {% if showFilters|default(false) %}
         <div class="shop-catalog__mobile-bar">
             <div class="shop-catalog__mobile-actions">
-                {% if hasSubcategoryNav %}
-                    <button
-                        type="button"
-                        class="shop-sheet-trigger"
-                        data-sheet-open="shop-category-sheet"
-                        aria-expanded="false"
-                        aria-controls="shop-category-sheet"
-                    >
-                        {{ 'shop.category.subcategories'|trans }}
-                    </button>
-                {% endif %}
-                {% if showFilters|default(false) %}
-                    <button
-                        type="button"
-                        class="shop-sheet-trigger"
-                        data-sheet-open="shop-filters-sheet"
-                        aria-expanded="false"
-                        aria-controls="shop-filters-sheet"
-                    >
-                        {{ 'shop.filter.title'|trans }}
-                        {% if activeFilters|default([]) is not empty %}
-                            <span class="shop-sheet-trigger__badge">{{ activeFilters|length }}</span>
-                        {% endif %}
-                    </button>
-                {% endif %}
+                <button
+                    type="button"
+                    class="shop-sheet-trigger"
+                    data-sheet-open="shop-filters-sheet"
+                    aria-expanded="false"
+                    aria-controls="shop-filters-sheet"
+                >
+                    {{ 'shop.filter.title'|trans }}
+                    {% if activeFilters|default([]) is not empty %}
+                        <span class="shop-sheet-trigger__badge">{{ activeFilters|length }}</span>
+                    {% endif %}
+                </button>
             </div>
 
-            {% if showFilters|default(false) and activeFilters|default([]) is not empty %}
+            {% if activeFilters|default([]) is not empty %}
                 <div class="shop-catalog__mobile-chips">
                     {{ listing.filter_chips(activeFilters, facetLabels, filterAction, clearAllHref) }}
                 </div>
@@ -94,54 +82,7 @@
         </div>
     {% endif %}
 
-    {% if hasSubcategoryNav %}
-        <div
-            id="shop-category-sheet"
-            class="shop-sheet shop-sheet--popover shop-category-page__sheet"
-            data-sheet
-        >
-            <div class="shop-sheet__overlay" data-sheet-close></div>
-            <div
-                class="shop-sheet__dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="shop-category-sheet-title"
-            >
-                <div class="shop-sheet__header">
-                    <h2 id="shop-category-sheet-title" class="shop-sheet__title">
-                        {% if subcategoryNavParentName|default('') != '' %}
-                            {{ 'shop.category.subcategories_of'|trans({ '%name%': subcategoryNavParentName }) }}
-                        {% else %}
-                            {{ 'shop.category.subcategories'|trans }}
-                        {% endif %}
-                    </h2>
-                    <button
-                        type="button"
-                        class="shop-sheet__close"
-                        data-sheet-close
-                        aria-label="{{ 'shop.category.close_subcategories'|trans }}"
-                    >×</button>
-                </div>
-                <div class="shop-sheet__body">
-                    <section class="shop-category-page__children" aria-label="{{ subcategoryNavParentName|default('') != '' ? 'shop.category.subcategories_of'|trans({ '%name%': subcategoryNavParentName }) : 'shop.category.subcategories'|trans }}">
-                        {% for item in subcategoryNavItems %}
-                            {% set isActive = activeSiblingId is defined and activeSiblingId is not null and item.id == activeSiblingId %}
-                            <a
-                                class="shop-category-page__child-chip{{ isActive ? ' is-active' : '' }}"
-                                href="{{ path('shop_category', {_locale: app.request.locale, slug: item.slug}) }}"
-                                data-sheet-autoclose
-                                {% if isActive %}aria-current="page"{% endif %}
-                            >
-                                {{ item.name }}
-                            </a>
-                        {% endfor %}
-                    </section>
-                </div>
-            </div>
-        </div>
-    {% endif %}
-
-    {% if showFilters|default(true) %}
+    {% if showFilters|default(false) %}
         <aside
             id="shop-filters-sheet"
             class="shop-catalog__filters shop-sheet shop-sheet--popover"

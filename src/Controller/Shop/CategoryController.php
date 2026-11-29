@@ -9,6 +9,7 @@ use App\Service\ProductListingService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\ValidateRequestListener;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -39,24 +40,6 @@ class CategoryController extends AbstractController
         // Show a child only when that category itself has storefront-visible products.
         $directCounts = $this->categoryRepository->countStorefrontVisibleProductsGroupedByCategoryId();
         $children = $this->buildSubcategoryNavItems($category, $directCounts);
-
-        // Peer chips under a mid-level parent (skip top-level catalog peers like homeware).
-        $siblings = [];
-        $activeSiblingId = null;
-        $subcategoryNavParentName = $category->getName();
-        $displayParent = $this->categoryRepository->findStorefrontDisplayParent($category);
-        if (
-            $displayParent instanceof Category
-            && $this->categoryRepository->findStorefrontDisplayParent($displayParent) instanceof Category
-        ) {
-            $peerItems = $this->buildSubcategoryNavItems($displayParent, $directCounts);
-            if (\count($peerItems) >= 2) {
-                $siblings = $peerItems;
-                $activeSiblingId = $category->getId();
-                $subcategoryNavParentName = $displayParent->getName();
-            }
-        }
-
         $listing = $this->productListing->list(
             ['category' => $category],
             $request,
@@ -68,13 +51,9 @@ class CategoryController extends AbstractController
                 'products' => $listing['products'],
             ]);
         }
-
         return $this->render('shop/category/show.html.twig', [
             'category' => $category,
-            'siblings' => $siblings,
-            'activeSiblingId' => $activeSiblingId,
             'children' => $children,
-            'subcategoryNavParentName' => $subcategoryNavParentName,
             'breadcrumbAncestors' => $this->categoryRepository->findStorefrontBreadcrumbAncestors($category),
             ...$listing,
         ]);

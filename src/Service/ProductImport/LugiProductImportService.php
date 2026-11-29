@@ -387,6 +387,7 @@ class LugiProductImportService
 
     private function downloadOfferPictures(SimpleXMLElement $node, $supplierCode): void
     {
+
         $vendorCode = $this->sanitizeImageBasename((string)($node->vendorCode ?: $node['id'] ?? ''));
         if ($vendorCode === '') {
             return;

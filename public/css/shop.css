@@ -248,19 +248,12 @@ a {
     letter-spacing: .03em;
     text-transform: uppercase;
     color: var(--shop-muted);
-    display: none;
 }
-.shop-body--product .shop-category-nav__toggle-label {
-    display: block;
-}
-.shop-body--product .shop-category-nav__toggle-label,
-.shop-body--home .shop-category-nav__toggle-label {
-    display: block;
-}
+
 .shop-category-nav__toggle-current {
     display: inline-flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: .3rem;
     max-width: 100%;
     color: var(--shop-green-dark);
@@ -273,8 +266,18 @@ a {
     font-weight: 600;
 }
 .shop-category-nav__toggle-sep {
-    color: var(--shop-muted);
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: .28rem;
+    height: .28rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--shop-green-dark);
+    color: transparent;
+    font-size: 0;
+    line-height: 0;
+    overflow: hidden;
 }
 .shop-category-nav__toggle-value {
     overflow: hidden;
@@ -3811,28 +3814,12 @@ body.shop-offers-modal-open {
     position: sticky;
     top: 1rem;
 }
-.shop-catalog__filters .shop-sheet__dialog {
-    min-width: 0;
-    margin-top:3rem;
-    padding: 1rem;
-    background: var(--shop-white);
-    border: 1px solid var(--shop-border);
-    border-radius: var(--shop-radius);
-    box-shadow: var(--shop-shadow);
-}
 .shop-filters {
     padding: 1rem;
     background: var(--shop-white);
     border: 1px solid var(--shop-border);
     border-radius: var(--shop-radius);
     box-shadow: var(--shop-shadow);
-}
-.shop-catalog__filters .shop-filters {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    background: transparent;
 }
 .shop-filters__group-toggle {
     display: flex;
@@ -5231,10 +5218,6 @@ a.shop-home-contact-cta__phone:focus-visible {
         margin: 0 0 1rem;
     }
 
-    .shop-category-page__children--desktop {
-        display: none !important;
-    }
-
     .shop-catalog__mobile-actions {
         display: flex;
         flex-wrap: wrap;
@@ -5430,9 +5413,32 @@ a.shop-home-contact-cta__phone:focus-visible {
         padding-bottom: 1.5rem;
     }
 
+    .shop-category-page__children {
+        flex-wrap: nowrap;
+        gap: .55rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin-bottom: 1rem;
+        padding: 0.1rem 0 0.25rem;
+        overscroll-behavior-x: contain;
+    }
+
+    .shop-category-page__children::-webkit-scrollbar {
+        display: none;
+    }
+
+    .shop-category-page__child-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        max-width: none;
+    }
+
     .shop-category-page__sheet .shop-category-page__children {
         display: flex;
         flex-wrap: wrap;
+        overflow: visible;
         gap: .55rem;
         margin: 0;
         padding: 0 0 .15rem;
@@ -5440,6 +5446,7 @@ a.shop-home-contact-cta__phone:focus-visible {
 
     .shop-category-page__sheet .shop-category-page__child-chip {
         max-width: 100%;
+        white-space: normal;
     }
 
     .shop-catalog__toolbar {
@@ -5965,13 +5972,30 @@ a.shop-home-contact-cta__phone:focus-visible {
 }
 
 @media (min-width: 901px) {
+    /* Tall sticky filters must scroll inside the viewport; otherwise infinite
+       product loading keeps the page growing and the filter bottom stays unreachable. */
+    .shop-catalog__filters {
+        max-height: calc(100vh - 2rem);
+        max-height: calc(100dvh - 2rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Sheet chrome is mobile-only; unwrap dialog so filters render as a sidebar card. */
+    .shop-catalog__filters .shop-sheet__dialog {
+        display: contents;
+    }
+
     .shop-category-nav__sheet,
     .shop-category-nav__dialog,
     .shop-category-nav__sheet-body {
         display: contents;
     }
 
-    .shop-category-nav__sheet-header {
+    .shop-category-nav__sheet-header,
+    .shop-filters__sheet-header {
         display: none !important;
     }
 

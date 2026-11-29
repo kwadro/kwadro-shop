@@ -48,25 +48,8 @@
         <header class="shop-category-page__header">
             <h1 class="shop-page__title">{{ category.name }}</h1>
         </header>
-
-        {% set subcategoryNavItems = siblings is not empty ? siblings : [] %}
-        {% set showSubcategoryNav = subcategoryNavItems|length > 2 %}
-        {% set subcategoryNavParentName = subcategoryNavParentName|default(category.name) %}
-        {% if showSubcategoryNav %}
-            <section class="shop-category-page__children shop-category-page__children--desktop" aria-label="{{ 'shop.category.subcategories_of'|trans({ '%name%': subcategoryNavParentName }) }}">
-                {% for item in subcategoryNavItems %}
-                    {% set isActive = activeSiblingId is not null and item.id == activeSiblingId %}
-                    <a class="shop-category-page__child-chip{{ isActive ? ' is-active' : '' }}"
-                        href="{{ path('shop_category', {_locale: app.request.locale, slug: item.slug}) }}"
-                        {% if isActive %}aria-current="page"{% endif %}>
-                        {{ item.name }}
-                    </a>
-                {% endfor %}
-            </section>
-        {% endif %}
-
         {% if children is not empty %}
-            <section class="shop-category-page__children shop-category-page__children--desktop " aria-label="{{ 'shop.category.subcategories'|trans }}">
+            <section class="shop-category-page__children" aria-label="{{ 'shop.category.subcategories'|trans }}">
                 {% for child in children %}
                     <a class="shop-category-page__child-chip"
                         href="{{ path('shop_category', {_locale: app.request.locale, slug: child.slug}) }}">
@@ -95,10 +78,7 @@
             emptyMessage: 'shop.category.empty_products'|trans,
             paginationBasePath: categoryUrl,
             paginationQuery: paginationQuery,
-            infiniteScroll: true,
-            subcategoryNavItems: showSubcategoryNav ? subcategoryNavItems : [],
-            activeSiblingId: activeSiblingId|default(null),
-            subcategoryNavParentName: subcategoryNavParentName
+            infiniteScroll: true
         } %}
     </article>
 {% endblock %}

@@ -147,8 +147,7 @@ final class ProductAssignImportImagesCommand extends Command
                 continue;
             }
             $imageKey = $this->resolveImageKey($product, $supplierSlug);
-            $imageKey = str_replace(['/', '`', ' '], '-', $imageKey);
-
+            $imageKey = $this->sanitizeImageBasename($imageKey);
 
             if ($imageKey === '') {
                 ++$skipped;
@@ -189,7 +188,15 @@ final class ProductAssignImportImagesCommand extends Command
 
         return Command::SUCCESS;
     }
+    private function sanitizeImageBasename(string $value): string
+    {
+        $value = trim($value);
+        $value = str_replace(['\\', '/'], '-', $value);
+        $value = preg_replace('/[^\w.\-]+/u', '-', $value) ?? '';
+        $value = trim($value, '.-_');
 
+        return $value;
+    }
     private function resolveDefaultCategory(ProductImport $import): ?Category
     {
         $externalId = $import->getDefaultCategoryExternalId();
@@ -233,8 +240,6 @@ final class ProductAssignImportImagesCommand extends Command
         if (str_starts_with(mb_strtolower($sku), $prefix)) {
             return trim(substr($sku, \strlen($prefix)));
         }
-        var_dump($sku);
-        exit;
         return $sku;
     }
 
