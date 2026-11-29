@@ -54,31 +54,29 @@
             originals = Array.from(track.querySelectorAll(`${itemSelector}:not([data-home-clone])`));
         };
 
+        // Clones must stay clickable (same href as originals) so links work near
+        // the loop edges; inert would block navigation while clones are visible.
+        // Keep them out of the tab order / a11y tree instead.
+        const prepareClone = (node, position) => {
+            const clone = node.cloneNode(true);
+            clone.setAttribute('data-home-clone', position);
+            clone.setAttribute('aria-hidden', 'true');
+            if (clone instanceof HTMLElement) {
+                clone.tabIndex = -1;
+            }
+            clone.querySelectorAll('a, button, input, select, textarea, [tabindex]').forEach((el) => {
+                el.setAttribute('tabindex', '-1');
+            });
+            return clone;
+        };
+
         const buildLoop = () => {
             clearClones();
             if (!shouldSlide()) {
                 return;
             }
-            const before = originals.map((node) => {
-                const clone = node.cloneNode(true);
-                clone.setAttribute('data-home-clone', 'before');
-                clone.setAttribute('aria-hidden', 'true');
-                clone.setAttribute('inert', true);
-                if (clone instanceof HTMLElement) {
-                    clone.tabIndex = -1;
-                }
-                return clone;
-            });
-            const after = originals.map((node) => {
-                const clone = node.cloneNode(true);
-                clone.setAttribute('data-home-clone', 'after');
-                clone.setAttribute('aria-hidden', 'true');
-                clone.setAttribute('inert', true);
-                if (clone instanceof HTMLElement) {
-                    clone.tabIndex = -1;
-                }
-                return clone;
-            });
+            const before = originals.map((node) => prepareClone(node, 'before'));
+            const after = originals.map((node) => prepareClone(node, 'after'));
             before.reverse().forEach((clone) => track.insertBefore(clone, track.firstChild));
             after.forEach((clone) => track.appendChild(clone));
         };

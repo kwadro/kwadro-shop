@@ -121,13 +121,12 @@ final class ProductAssignImportImagesCommand extends Command
         );
 
         $copied = $this->copyFromSource($sourceDir, $supplierSlug, $dryRun, $io);
-        if ($category->getId()==1) {
+        if ((int)$category->getId()==1) {
             $categoryIds = [310,311];
+            $categoryIds = [1979];
         }else{
             $categoryIds = $this->collectCategoryIds($category);
         }
-
-
 
         $products = $this->productRepository->createQueryBuilder('p')
             ->innerJoin('p.categories', 'c')
@@ -149,6 +148,7 @@ final class ProductAssignImportImagesCommand extends Command
             }
             $imageKey = $this->resolveImageKey($product, $supplierSlug);
             $imageKey = str_replace(['/', '`', ' '], '-', $imageKey);
+
 
             if ($imageKey === '') {
                 ++$skipped;
@@ -219,6 +219,7 @@ final class ProductAssignImportImagesCommand extends Command
     private function resolveImageKey(Product $product, string $skuPrefix): string
     {
         $model = trim((string)$product->getModel());
+
         if ($model !== '') {
             return $model;
         }
@@ -232,7 +233,8 @@ final class ProductAssignImportImagesCommand extends Command
         if (str_starts_with(mb_strtolower($sku), $prefix)) {
             return trim(substr($sku, \strlen($prefix)));
         }
-
+        var_dump($sku);
+        exit;
         return $sku;
     }
 

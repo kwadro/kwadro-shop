@@ -968,13 +968,13 @@ class ProductRepository extends ServiceEntityRepository
             ->select('DISTINCT p.id')
             ->innerJoin('p.categories', 'c')
             ->andWhere('p.enabled = true')
-            ->andWhere('p.in_stock = true')
+//          ->andWhere('p.in_stock = true')
             ->andWhere('c.enabled = true')
             ->andWhere('c.publish_to_feed = true')
-            ->andWhere('EXISTS (
-                SELECT 1 FROM App\Entity\ProductOffer o_avail
-                WHERE o_avail.product = p AND o_avail.qty > 0
-            )')
+//            ->andWhere('EXISTS (
+//                SELECT 1 FROM App\Entity\ProductOffer o_avail
+//                WHERE o_avail.product = p AND o_avail.qty > 0
+//            )')
             ->orderBy('p.id', 'ASC')
             ->getQuery()
             ->getSingleColumnResult();

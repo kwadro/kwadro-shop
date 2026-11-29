@@ -45,25 +45,26 @@
             originals = Array.from(track.querySelectorAll('[data-home-product]:not([data-home-clone])'));
         };
 
+        const prepareClone = (node, position) => {
+            const clone = node.cloneNode(true);
+            clone.setAttribute('data-home-clone', position);
+            clone.setAttribute('aria-hidden', 'true');
+            if (clone instanceof HTMLElement) {
+                clone.tabIndex = -1;
+            }
+            clone.querySelectorAll('a, button, input, select, textarea, [tabindex]').forEach((el) => {
+                el.setAttribute('tabindex', '-1');
+            });
+            return clone;
+        };
+
         const buildLoop = () => {
             clearClones();
             if (!shouldSlide()) {
                 return;
             }
-            const before = originals.map((node) => {
-                const clone = node.cloneNode(true);
-                clone.setAttribute('data-home-clone', 'before');
-                clone.setAttribute('aria-hidden', 'true');
-                clone.setAttribute('inert', true);
-                return clone;
-            });
-            const after = originals.map((node) => {
-                const clone = node.cloneNode(true);
-                clone.setAttribute('data-home-clone', 'after');
-                clone.setAttribute('aria-hidden', 'true');
-                clone.setAttribute('inert', true);
-                return clone;
-            });
+            const before = originals.map((node) => prepareClone(node, 'before'));
+            const after = originals.map((node) => prepareClone(node, 'after'));
             before.reverse().forEach((clone) => track.insertBefore(clone, track.firstChild));
             after.forEach((clone) => track.appendChild(clone));
         };

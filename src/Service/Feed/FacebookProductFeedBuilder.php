@@ -81,13 +81,14 @@ final class FacebookProductFeedBuilder
      */
     private function mapProduct(Product $product, ProductFeedSetting $setting, string $baseUrl): ?array
     {
+        $available = true;
         if (!$product->isAvailableForSale()) {
-            return null;
+            $available = false;
         }
 
         $offer = $product->getLowestAvailableOffer();
         if ($offer === null) {
-            return null;
+            $available = false;
         }
 
         $feedCategory = $this->applySettingFallbacks($this->resolveFeedCategory($product), $setting);
@@ -118,7 +119,7 @@ final class FacebookProductFeedBuilder
 
         $additional = [];
         foreach (array_slice($images, 1, 10) as $image) {
-            $url = $this->absoluteUrl($baseUrl, (string) ($image['full'] ?? ''));
+            $url = $this->absoluteUrl($baseUrl, (string)($image['full'] ?? ''));
             if ($url !== '') {
                 $additional[] = $url;
             }
@@ -130,10 +131,10 @@ final class FacebookProductFeedBuilder
         ], UrlGeneratorInterface::ABSOLUTE_URL);
 
         return [
-            (string) ($product->getSku() !== '' ? $product->getSku() : $product->getId()),
+            (string)($product->getSku() !== '' ? $product->getSku() : $product->getId()),
             $title,
             $description,
-            'in stock',
+            $available ? 'in stock' : 'out of stock',
             $setting->getItemCondition(),
             $price,
             $link,
@@ -144,7 +145,7 @@ final class FacebookProductFeedBuilder
             $feedCategory['product_type'],
             implode(',', $additional),
             $salePrice,
-            (string) max(1, $product->getStockQty() > 0 ? $product->getStockQty() : $offer->getQty()),
+            (string)max(1, $product->getStockQty() > 0 ? $product->getStockQty() : $offer->getQty()),
         ];
     }
 
@@ -163,15 +164,15 @@ final class FacebookProductFeedBuilder
             }
 
             if ($google === '' && $category->getGoogleProductCategory()) {
-                $google = (string) $category->getGoogleProductCategory();
+                $google = (string)$category->getGoogleProductCategory();
             }
             if ($fb === '' && $category->getFbProductCategory()) {
-                $fb = (string) $category->getFbProductCategory();
+                $fb = (string)$category->getFbProductCategory();
             }
             $types[] = $this->categoryPath($category);
         }
 
-        usort($types, static fn (string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
+        usort($types, static fn(string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
 
         return [
             'google' => $google,
@@ -190,10 +191,10 @@ final class FacebookProductFeedBuilder
     public function applySettingFallbacks(array $resolved, ProductFeedSetting $setting): array
     {
         if ($resolved['google'] === '' && $setting->getDefaultGoogleProductCategory()) {
-            $resolved['google'] = (string) $setting->getDefaultGoogleProductCategory();
+            $resolved['google'] = (string)$setting->getDefaultGoogleProductCategory();
         }
         if ($resolved['fb'] === '' && $setting->getDefaultFbProductCategory()) {
-            $resolved['fb'] = (string) $setting->getDefaultFbProductCategory();
+            $resolved['fb'] = (string)$setting->getDefaultFbProductCategory();
         }
 
         return $resolved;
@@ -218,7 +219,7 @@ final class FacebookProductFeedBuilder
 
     private function plainDescription(Product $product): string
     {
-        $html = (string) ($product->getDescription() ?: $product->getShortDescription() ?: $product->getName());
+        $html = (string)($product->getDescription() ?: $product->getShortDescription() ?: $product->getName());
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 
@@ -227,7 +228,7 @@ final class FacebookProductFeedBuilder
 
     private function money(float $amount, string $currency): string
     {
-        return number_format($amount, 2, '.', '').' '.strtoupper($currency);
+        return number_format($amount, 2, '.', '') . ' ' . strtoupper($currency);
     }
 
     private function absoluteUrl(string $baseUrl, string $path): string
@@ -237,7 +238,7 @@ final class FacebookProductFeedBuilder
             return '';
         }
         if (!str_starts_with($path, 'http://') && !str_starts_with($path, 'https://')) {
-            $path = rtrim($baseUrl, '/').'/'.ltrim($path, '/');
+            $path = rtrim($baseUrl, '/') . '/' . ltrim($path, '/');
         }
 
         return $this->encodeAbsoluteUrl($path);
@@ -254,18 +255,21 @@ final class FacebookProductFeedBuilder
         }
 
         $path = $parts['path'] ?? '';
-        $encodedPath = implode('/', array_map(
-            static fn (string $segment): string => rawurlencode(rawurldecode($segment)),
-            explode('/', $path),
-        ));
+        $encodedPath = implode(
+            '/',
+            array_map(
+                static fn(string $segment): string => rawurlencode(rawurldecode($segment)),
+                explode('/', $path),
+            )
+        );
 
-        $result = $parts['scheme'].'://'.$parts['host'];
+        $result = $parts['scheme'] . '://' . $parts['host'];
         if (isset($parts['port'])) {
-            $result .= ':'.$parts['port'];
+            $result .= ':' . $parts['port'];
         }
         $result .= $encodedPath;
         if (isset($parts['query'])) {
-            $result .= '?'.$parts['query'];
+            $result .= '?' . $parts['query'];
         }
 
         return $result;
@@ -273,7 +277,7 @@ final class FacebookProductFeedBuilder
 
     private function resolveBaseUrl(ProductFeedSetting $setting): string
     {
-        $domain = trim((string) ($setting->getSite()?->getDomain() ?? ''));
+        $domain = trim((string)($setting->getSite()?->getDomain() ?? ''));
         if ($domain === '') {
             $domain = trim($this->appDomain);
         }
@@ -284,7 +288,7 @@ final class FacebookProductFeedBuilder
             return rtrim($domain, '/');
         }
 
-        return 'https://'.ltrim($domain, '/');
+        return 'https://' . ltrim($domain, '/');
     }
 
     private function configureRouter(string $baseUrl): void
@@ -296,16 +300,16 @@ final class FacebookProductFeedBuilder
 
         $context = $this->urlGenerator->getContext();
         if (!empty($parts['scheme'])) {
-            $context->setScheme((string) $parts['scheme']);
+            $context->setScheme((string)$parts['scheme']);
         }
         if (!empty($parts['host'])) {
-            $context->setHost((string) $parts['host']);
+            $context->setHost((string)$parts['host']);
         }
         if (!empty($parts['port'])) {
             if (($parts['scheme'] ?? '') === 'https') {
-                $context->setHttpsPort((int) $parts['port']);
+                $context->setHttpsPort((int)$parts['port']);
             } else {
-                $context->setHttpPort((int) $parts['port']);
+                $context->setHttpPort((int)$parts['port']);
             }
         }
     }

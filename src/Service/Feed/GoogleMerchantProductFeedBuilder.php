@@ -64,13 +64,14 @@ final class GoogleMerchantProductFeedBuilder
         ProductFeedSetting $setting,
         string $baseUrl,
     ): void {
+        $available = true;
         if (!$product->isAvailableForSale()) {
-            return;
+            $available = false;
         }
 
         $offer = $product->getLowestAvailableOffer();
         if ($offer === null) {
-            return;
+            $available = false;
         }
 
         $images = $product->getGalleryForCatalog();
@@ -121,7 +122,7 @@ final class GoogleMerchantProductFeedBuilder
             }
         }
 
-        $this->writeG($writer, 'availability', 'in_stock');
+        $this->writeG($writer, 'availability', $available ? 'in_stock' : 'out_of_stock');
         $this->writeG($writer, 'price', $price);
         if ($salePrice !== '') {
             $this->writeG($writer, 'sale_price', $salePrice);

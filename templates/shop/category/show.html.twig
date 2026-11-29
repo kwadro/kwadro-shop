@@ -56,11 +56,9 @@
             <section class="shop-category-page__children shop-category-page__children--desktop" aria-label="{{ 'shop.category.subcategories_of'|trans({ '%name%': subcategoryNavParentName }) }}">
                 {% for item in subcategoryNavItems %}
                     {% set isActive = activeSiblingId is not null and item.id == activeSiblingId %}
-                    <a
-                        class="shop-category-page__child-chip{{ isActive ? ' is-active' : '' }}"
+                    <a class="shop-category-page__child-chip{{ isActive ? ' is-active' : '' }}"
                         href="{{ path('shop_category', {_locale: app.request.locale, slug: item.slug}) }}"
-                        {% if isActive %}aria-current="page"{% endif %}
-                    >
+                        {% if isActive %}aria-current="page"{% endif %}>
                         {{ item.name }}
                     </a>
                 {% endfor %}
@@ -70,10 +68,8 @@
         {% if children is not empty %}
             <section class="shop-category-page__children shop-category-page__children--desktop " aria-label="{{ 'shop.category.subcategories'|trans }}">
                 {% for child in children %}
-                    <a
-                        class="shop-category-page__child-chip"
-                        href="{{ path('shop_category', {_locale: app.request.locale, slug: child.slug}) }}"
-                    >
+                    <a class="shop-category-page__child-chip"
+                        href="{{ path('shop_category', {_locale: app.request.locale, slug: child.slug}) }}">
                         {{ child.name }}
                     </a>
                 {% endfor %}
