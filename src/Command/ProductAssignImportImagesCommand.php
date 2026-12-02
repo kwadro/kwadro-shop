@@ -123,7 +123,7 @@ final class ProductAssignImportImagesCommand extends Command
         $copied = $this->copyFromSource($sourceDir, $supplierSlug, $dryRun, $io);
         if ((int)$category->getId()==1) {
             $categoryIds = [310,311];
-            $categoryIds = [1979];
+//            $categoryIds = [1979];
         }else{
             $categoryIds = $this->collectCategoryIds($category);
         }

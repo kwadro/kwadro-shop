@@ -432,6 +432,7 @@ class LugiProductImportService
                 continue;
             }
             if (!$webpExists) {
+                $message =  'new generate. ' . PHP_EOL;
                 $targetDir = \dirname($targetPath);
                 if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
                     continue;
@@ -444,9 +445,10 @@ class LugiProductImportService
                     continue;
                 }
             } else {
-                echo 'transfer exists. ' . PHP_EOL;
+                $message = 'transfer exists. ' . PHP_EOL;
             }
         }
+
     }
 
     public function runImageByPatch(string $patch)
