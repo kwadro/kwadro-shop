@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:mailbox:reset-finance-status',
-    description: 'Reset mailbox message finance status from "sent to finance" back to "received"',
+    description: 'Reset mailbox message finance statuses back to "received"',
 )]
 final class MailboxResetFinanceStatusCommand extends Command
 {
@@ -60,9 +60,9 @@ final class MailboxResetFinanceStatusCommand extends Command
         $countQb = $this->messageRepository->createQueryBuilder('m')
             ->select('COUNT(m.id)')
             ->andWhere('m.folder = :folder')
-            ->andWhere('m.financeStatus = :sent')
+            ->andWhere('m.financeStatus != :received')
             ->setParameter('folder', MailboxMessage::FOLDER_INBOX)
-            ->setParameter('sent', MailboxMessage::FINANCE_STATUS_SENT);
+            ->setParameter('received', MailboxMessage::FINANCE_STATUS_RECEIVED);
 
         if ($mailbox instanceof MailboxAccount) {
             $countQb->andWhere('m.mailbox = :mailbox')->setParameter('mailbox', $mailbox);
@@ -83,7 +83,7 @@ final class MailboxResetFinanceStatusCommand extends Command
         $scopeLabel = $scope !== [] ? implode(', ', $scope) : 'all inbox messages';
 
         if ($count === 0) {
-            $io->success(sprintf('No messages with status "sent to finance" found (%s).', $scopeLabel));
+            $io->success(sprintf('No messages to reset found (%s).', $scopeLabel));
 
             return Command::SUCCESS;
         }
@@ -96,12 +96,12 @@ final class MailboxResetFinanceStatusCommand extends Command
 
         $updateQb = $this->messageRepository->createQueryBuilder('m')
             ->update()
-            ->set('m.financeStatus', ':received')
+            ->set('m.financeStatus', ':newStatus')
             ->andWhere('m.folder = :folder')
-            ->andWhere('m.financeStatus = :sent')
-            ->setParameter('received', MailboxMessage::FINANCE_STATUS_RECEIVED)
-            ->setParameter('folder', MailboxMessage::FOLDER_INBOX)
-            ->setParameter('sent', MailboxMessage::FINANCE_STATUS_SENT);
+            ->andWhere('m.financeStatus != :currentReceived')
+            ->setParameter('newStatus', MailboxMessage::FINANCE_STATUS_RECEIVED)
+            ->setParameter('currentReceived', MailboxMessage::FINANCE_STATUS_RECEIVED)
+            ->setParameter('folder', MailboxMessage::FOLDER_INBOX);
 
         if ($mailbox instanceof MailboxAccount) {
             $updateQb->andWhere('m.mailbox = :mailbox')->setParameter('mailbox', $mailbox);

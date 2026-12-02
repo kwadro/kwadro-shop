@@ -80,8 +80,11 @@ final class MailboxFinanceForwarder
     /**
      * @return array{sent: int, skipped: int, ignored: int, duplicates: int, failed: int}
      */
-    public function processReceivedMatchingRules(?MailboxAccount $mailbox = null, ?string $messageGroup = null, int $limit = 500): array
-    {
+    public function processReceivedMatchingRules(
+        ?MailboxAccount $mailbox = null,
+        ?string $messageGroup = null,
+        int $limit = 500
+    ): array {
         $rules = $mailbox instanceof MailboxAccount && $messageGroup !== null && trim($messageGroup) !== ''
             ? $this->ruleRepository->findActiveMatching($mailbox, $messageGroup)
             : $this->ruleRepository->findActive();
@@ -286,7 +289,7 @@ final class MailboxFinanceForwarder
 
             $balance = $parsed['balance'] ?? null;
             if (\is_string($balance) && $balance !== '') {
-                $dupKey = $accountId.'|'.$parsed['amount'].'|'.$balance;
+                $dupKey = $accountId . '|' . $parsed['amount'] . '|' . $balance;
                 if (isset($this->sentAmountBalanceKeys[$dupKey])) {
                     $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_DUPLICATE);
 
@@ -312,7 +315,7 @@ final class MailboxFinanceForwarder
             $this->financeApiClient->createOperation($rule->getFinanceClientId(), $payload);
 
             if (\is_string($balance) && $balance !== '') {
-                $this->sentAmountBalanceKeys[$accountId.'|'.$parsed['amount'].'|'.$balance] = true;
+                $this->sentAmountBalanceKeys[$accountId . '|' . $parsed['amount'] . '|' . $balance] = true;
             }
 
             $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_SENT);
@@ -342,7 +345,7 @@ final class MailboxFinanceForwarder
             return $rule->getFinanceAccountId();
         }
 
-        $cacheKey = $rule->getFinanceClientId().'|'.$rule->getCurrency();
+        $cacheKey = $rule->getFinanceClientId() . '|' . $rule->getCurrency();
         if (isset($this->resolvedAccountCache[$cacheKey])) {
             return $this->resolvedAccountCache[$cacheKey];
         }
@@ -350,15 +353,15 @@ final class MailboxFinanceForwarder
         $accounts = $this->financeApiClient->fetchAccounts($rule->getFinanceClientId());
         $currency = strtoupper($rule->getCurrency());
         foreach ($accounts as $account) {
-            if (strtoupper((string) ($account['currency'] ?? '')) === $currency) {
-                $id = (int) ($account['id'] ?? 0);
+            if (strtoupper((string)($account['currency'] ?? '')) === $currency) {
+                $id = (int)($account['id'] ?? 0);
                 if ($id > 0) {
                     return $this->resolvedAccountCache[$cacheKey] = $id;
                 }
             }
         }
 
-        $fallback = (int) ($accounts[0]['id'] ?? 0);
+        $fallback = (int)($accounts[0]['id'] ?? 0);
         $this->resolvedAccountCache[$cacheKey] = $fallback;
 
         return $fallback;
@@ -373,7 +376,7 @@ final class MailboxFinanceForwarder
             return $rule->getFinanceCategoryId();
         }
 
-        $cacheKey = $rule->getFinanceClientId().'|'.$operationType;
+        $cacheKey = $rule->getFinanceClientId() . '|' . $operationType;
         if (isset($this->resolvedCategoryCache[$cacheKey])) {
             return $this->resolvedCategoryCache[$cacheKey];
         }
@@ -389,8 +392,8 @@ final class MailboxFinanceForwarder
 
         foreach ($preferredNames as $name) {
             foreach ($categories as $category) {
-                if (strcasecmp((string) ($category['name'] ?? ''), $name) === 0) {
-                    $id = (int) ($category['id'] ?? 0);
+                if (strcasecmp((string)($category['name'] ?? ''), $name) === 0) {
+                    $id = (int)($category['id'] ?? 0);
                     if ($id > 0) {
                         return $this->resolvedCategoryCache[$cacheKey] = $id;
                     }
@@ -398,7 +401,7 @@ final class MailboxFinanceForwarder
             }
         }
 
-        $fallback = (int) ($categories[0]['id'] ?? 0);
+        $fallback = (int)($categories[0]['id'] ?? 0);
         if ($fallback > 0) {
             return $this->resolvedCategoryCache[$cacheKey] = $fallback;
         }
@@ -407,7 +410,7 @@ final class MailboxFinanceForwarder
         $created = $isIncome
             ? $this->financeApiClient->createIncomeCategory($rule->getFinanceClientId(), ['name' => 'Other income'])
             : $this->financeApiClient->createExpenseCategory($rule->getFinanceClientId(), ['name' => 'Other expense']);
-        $createdId = (int) ($created['id'] ?? 0);
+        $createdId = (int)($created['id'] ?? 0);
         $this->resolvedCategoryCache[$cacheKey] = $createdId;
 
         return $createdId;
@@ -421,6 +424,6 @@ final class MailboxFinanceForwarder
         }
 
         // PrivatBank notifications for moving money between own cards.
-        return str_contains($normalized, 'переказ на мою картку');
+        return str_contains($normalized, 'переказ на мою картку *5002') || str_contains($normalized, 'зарахування переказу');
     }
 }
