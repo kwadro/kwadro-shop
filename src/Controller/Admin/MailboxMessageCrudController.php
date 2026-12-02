@@ -154,6 +154,7 @@ class MailboxMessageCrudController extends AbstractCrudController
                         $this->translator->trans('admin.mailbox_message.finance_status_received', [], 'messages') => MailboxMessage::FINANCE_STATUS_RECEIVED,
                         $this->translator->trans('admin.mailbox_message.finance_status_sent', [], 'messages') => MailboxMessage::FINANCE_STATUS_SENT,
                         $this->translator->trans('admin.mailbox_message.finance_status_card_transfer', [], 'messages') => MailboxMessage::FINANCE_STATUS_CARD_TRANSFER,
+                        $this->translator->trans('admin.mailbox_message.finance_status_duplicate', [], 'messages') => MailboxMessage::FINANCE_STATUS_DUPLICATE,
                     ]),
             );
         }
@@ -177,6 +178,9 @@ class MailboxMessageCrudController extends AbstractCrudController
                     }
                     if ($status === MailboxMessage::FINANCE_STATUS_CARD_TRANSFER) {
                         return $this->translator->trans('admin.mailbox_message.finance_status_card_transfer', [], 'messages');
+                    }
+                    if ($status === MailboxMessage::FINANCE_STATUS_DUPLICATE) {
+                        return $this->translator->trans('admin.mailbox_message.finance_status_duplicate', [], 'messages');
                     }
 
                     return $this->translator->trans('admin.mailbox_message.finance_status_received', [], 'messages');

@@ -36,6 +36,9 @@ class MailboxMessage
     /** Ignored card-to-card transfer (e.g. "Переказ на мою картку"). */
     public const FINANCE_STATUS_CARD_TRANSFER = 'card_transfer';
 
+    /** Same amount + balance already exists in Finance. */
+    public const FINANCE_STATUS_DUPLICATE = 'duplicate_transaction';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -450,6 +453,11 @@ class MailboxMessage
     public function isFinanceCardTransfer(): bool
     {
         return $this->financeStatus === self::FINANCE_STATUS_CARD_TRANSFER;
+    }
+
+    public function isFinanceDuplicate(): bool
+    {
+        return $this->financeStatus === self::FINANCE_STATUS_DUPLICATE;
     }
 
     public function getFromDisplay(): string

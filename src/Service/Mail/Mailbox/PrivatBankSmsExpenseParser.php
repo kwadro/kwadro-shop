@@ -6,13 +6,14 @@ namespace App\Service\Mail\Mailbox;
  * Parses PrivatBank SMS/email bodies such as:
  * "-90₴ Ресторани, кафе, бари. ..."
  * "+99 004.31₴ Поповнення. ..."
+ * Description may include "Бал. 87 383.66₴".
  *
- * @phpstan-type ParsedAmount array{amount: string, description: string, sign: string, signed_amount: float}
+ * @phpstan-type ParsedAmount array{amount: string, description: string, sign: string, signed_amount: float, balance: ?string}
  */
 final class PrivatBankSmsExpenseParser
 {
     /**
-     * @return array{amount: string, description: string, sign: string, signed_amount: float}|null
+     * @return array{amount: string, description: string, sign: string, signed_amount: float, balance: ?string}|null
      */
     public function parse(?string $content): ?array
     {
@@ -71,6 +72,7 @@ final class PrivatBankSmsExpenseParser
             return null;
         }
 
+        $balance = $this->parseBalance($description);
         $signed = $sign === '-' ? -$amountFloat : $amountFloat;
 
         return [
@@ -78,7 +80,32 @@ final class PrivatBankSmsExpenseParser
             'description' => mb_substr($description, 0, 2000),
             'sign' => $sign,
             'signed_amount' => $signed,
+            'balance' => $balance,
         ];
+    }
+
+    /**
+     * Extract "Бал. 87 383.66₴" from the operation description.
+     */
+    public function parseBalance(string $text): ?string
+    {
+        if (!preg_match(
+            '/Бал\.?\s*(\d{1,3}(?:[\s\x{00A0}]\d{3})*|\d+)(?:[.,](\d{1,2}))?\s*(?:₴|грн\.?|UAH)?/ui',
+            $text,
+            $matches,
+        )) {
+            return null;
+        }
+
+        $intPart = preg_replace('/[\s\x{00A0}]/u', '', (string) ($matches[1] ?? '')) ?? '';
+        $frac = (string) ($matches[2] ?? '');
+        if ($intPart === '' || !ctype_digit($intPart)) {
+            return null;
+        }
+
+        $value = (float) ($intPart.($frac !== '' ? '.'.$frac : ''));
+
+        return number_format($value, 2, '.', '');
     }
 
     public function extractContent(?string $bodyText, ?string $bodyHtml, ?string $bodyPreview, string $subject = ''): string

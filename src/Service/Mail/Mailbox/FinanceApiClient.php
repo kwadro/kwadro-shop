@@ -126,6 +126,9 @@ final class FinanceApiClient
 
         if ($status >= 400) {
             $message = (string) ($payload['message'] ?? ($content !== '' ? $content : 'Request failed.'));
+            if ($status === 409) {
+                throw new FinanceApiConflictException($message, $status);
+            }
             throw new \RuntimeException(sprintf(
                 'Finance API %s failed with status %d: %s',
                 $path,

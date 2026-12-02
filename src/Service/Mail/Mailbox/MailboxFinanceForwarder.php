@@ -18,6 +18,9 @@ final class MailboxFinanceForwarder
     /** @var array<string, int> */
     private array $resolvedCategoryCache = [];
 
+    /** @var array<string, true> amount|balance pairs already sent in this process run */
+    private array $sentAmountBalanceKeys = [];
+
     public function __construct(
         private readonly MailboxFinanceSendRuleRepository $ruleRepository,
         private readonly MailboxMessageRepository $messageRepository,
@@ -33,13 +36,14 @@ final class MailboxFinanceForwarder
      *
      * @param list<MailboxMessage> $messages
      *
-     * @return array{sent: int, skipped: int, ignored: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, duplicates: int, failed: int}
      */
     public function processImported(array $messages): array
     {
         $sent = 0;
         $skipped = 0;
         $ignored = 0;
+        $duplicates = 0;
         $failed = 0;
 
         foreach ($messages as $message) {
@@ -51,6 +55,8 @@ final class MailboxFinanceForwarder
                 ++$sent;
             } elseif ($result === 'ignored') {
                 ++$ignored;
+            } elseif ($result === 'duplicate') {
+                ++$duplicates;
             } elseif ($result === 'failed') {
                 ++$failed;
             } else {
@@ -58,15 +64,21 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $ignored > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $duplicates > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
+        return [
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'ignored' => $ignored,
+            'duplicates' => $duplicates,
+            'failed' => $failed,
+        ];
     }
 
     /**
-     * @return array{sent: int, skipped: int, ignored: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, duplicates: int, failed: int}
      */
     public function processReceivedMatchingRules(?MailboxAccount $mailbox = null, ?string $messageGroup = null, int $limit = 500): array
     {
@@ -75,12 +87,13 @@ final class MailboxFinanceForwarder
             : $this->ruleRepository->findActive();
 
         if ($rules === []) {
-            return ['sent' => 0, 'skipped' => 0, 'ignored' => 0, 'failed' => 0];
+            return ['sent' => 0, 'skipped' => 0, 'ignored' => 0, 'duplicates' => 0, 'failed' => 0];
         }
 
         $sent = 0;
         $skipped = 0;
         $ignored = 0;
+        $duplicates = 0;
         $failed = 0;
         $remaining = max(1, $limit);
 
@@ -97,6 +110,9 @@ final class MailboxFinanceForwarder
                 } elseif ($result === 'ignored') {
                     ++$ignored;
                     --$remaining;
+                } elseif ($result === 'duplicate') {
+                    ++$duplicates;
+                    --$remaining;
                 } elseif ($result === 'failed') {
                     ++$failed;
                     --$remaining;
@@ -106,15 +122,21 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $ignored > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $duplicates > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
+        return [
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'ignored' => $ignored,
+            'duplicates' => $duplicates,
+            'failed' => $failed,
+        ];
     }
 
     /**
-     * @return array{sent: int, skipped: int, ignored: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, duplicates: int, failed: int}
      */
     public function processReceivedWithTarget(
         MailboxAccount $mailbox,
@@ -143,6 +165,7 @@ final class MailboxFinanceForwarder
         $sent = 0;
         $skipped = 0;
         $ignored = 0;
+        $duplicates = 0;
         $failed = 0;
 
         foreach ($messages as $message) {
@@ -151,6 +174,8 @@ final class MailboxFinanceForwarder
                 ++$sent;
             } elseif ($result === 'ignored') {
                 ++$ignored;
+            } elseif ($result === 'duplicate') {
+                ++$duplicates;
             } elseif ($result === 'failed') {
                 ++$failed;
             } else {
@@ -158,15 +183,21 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $ignored > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $duplicates > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
+        return [
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'ignored' => $ignored,
+            'duplicates' => $duplicates,
+            'failed' => $failed,
+        ];
     }
 
     /**
-     * @return 'sent'|'skipped'|'ignored'|'failed'
+     * @return 'sent'|'skipped'|'ignored'|'duplicate'|'failed'
      */
     public function processMessage(MailboxMessage $message, ?MailboxFinanceSendRule $forcedRule = null): string
     {
@@ -253,7 +284,17 @@ final class MailboxFinanceForwarder
                 return 'failed';
             }
 
-            $this->financeApiClient->createOperation($rule->getFinanceClientId(), [
+            $balance = $parsed['balance'] ?? null;
+            if (\is_string($balance) && $balance !== '') {
+                $dupKey = $accountId.'|'.$parsed['amount'].'|'.$balance;
+                if (isset($this->sentAmountBalanceKeys[$dupKey])) {
+                    $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_DUPLICATE);
+
+                    return 'duplicate';
+                }
+            }
+
+            $payload = [
                 'account_id' => $accountId,
                 'participant_id' => $rule->getFinanceParticipantId(),
                 'type' => $operationType,
@@ -263,11 +304,28 @@ final class MailboxFinanceForwarder
                 'description' => $parsed['description'],
                 // Operation date = when the mailbox message was received.
                 'created_at' => $message->getReceivedAt()->format(\DateTimeInterface::ATOM),
-            ]);
+            ];
+            if (\is_string($balance) && $balance !== '') {
+                $payload['balance'] = $balance;
+            }
+
+            $this->financeApiClient->createOperation($rule->getFinanceClientId(), $payload);
+
+            if (\is_string($balance) && $balance !== '') {
+                $this->sentAmountBalanceKeys[$accountId.'|'.$parsed['amount'].'|'.$balance] = true;
+            }
 
             $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_SENT);
 
             return 'sent';
+        } catch (FinanceApiConflictException $e) {
+            $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_DUPLICATE);
+            $this->logger->info('Mailbox finance forward marked as duplicate transaction.', [
+                'message_id' => $message->getId(),
+                'error' => $e->getMessage(),
+            ]);
+
+            return 'duplicate';
         } catch (\Throwable $e) {
             $this->logger->error('Mailbox finance forward failed.', [
                 'message_id' => $message->getId(),

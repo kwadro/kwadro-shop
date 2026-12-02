@@ -1307,6 +1307,7 @@ admin.mailbox_message.finance_status: Status
 admin.mailbox_message.finance_status_received: Received
 admin.mailbox_message.finance_status_sent: Sent to finance
 admin.mailbox_message.finance_status_card_transfer: Transfer between cards
+admin.mailbox_message.finance_status_duplicate: Duplicate transaction
 admin.mailbox_message.filter_all: All
 admin.mailbox_message.filter_reset: Reset filters
 admin.mailbox_message.received_at: Received

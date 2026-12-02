@@ -108,9 +108,10 @@ final class MailboxSendToFinanceCommand extends Command
         }
 
         $io->success(sprintf(
-            'Done. Sent: %d, ignored (card transfer): %d, skipped: %d, failed: %d',
+            'Done. Sent: %d, ignored (card transfer): %d, duplicates: %d, skipped: %d, failed: %d',
             $result['sent'],
             $result['ignored'] ?? 0,
+            $result['duplicates'] ?? 0,
             $result['skipped'],
             $result['failed'],
         ));

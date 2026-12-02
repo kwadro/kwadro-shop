@@ -1308,6 +1308,7 @@ admin.mailbox_message.finance_status: Статус
 admin.mailbox_message.finance_status_received: Отриманий
 admin.mailbox_message.finance_status_sent: Відправлений до фінансів
 admin.mailbox_message.finance_status_card_transfer: Переказ між картками
+admin.mailbox_message.finance_status_duplicate: Дублікат трансакції
 admin.mailbox_message.filter_all: Усі
 admin.mailbox_message.filter_reset: Скинути фільтр
 admin.mailbox_message.received_at: Отримано
