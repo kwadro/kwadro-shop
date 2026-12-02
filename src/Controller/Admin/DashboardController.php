@@ -56,6 +56,7 @@ use App\Controller\Admin\EmailSenderCrudController;
 use App\Controller\Admin\OrderEmailCrudController;
 use App\Controller\Admin\MailboxAccountCrudController;
 use App\Controller\Admin\MailboxComposeController;
+use App\Controller\Admin\MailboxFinanceSendRuleCrudController;
 use App\Controller\Admin\MailboxMessageCrudController;
 use App\Controller\Admin\MailboxSentMessageCrudController;
 use App\Controller\Admin\MailboxConversationController;
@@ -227,6 +228,7 @@ class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(EmailLogCrudController::class, $this->translator->trans('menu.link_email_log', [], 'messages'), 'fas fa-inbox'),
             MenuItem::linkTo(MailboxAccountCrudController::class, $this->translator->trans('menu.link_mailbox_account', [], 'messages'), 'fas fa-at'),
             MenuItem::linkTo(MailboxMessageCrudController::class, $this->translator->trans('menu.link_mailbox_message', [], 'messages'), 'fas fa-envelope-open'),
+            MenuItem::linkTo(MailboxFinanceSendRuleCrudController::class, $this->translator->trans('menu.link_mailbox_finance_rule', [], 'messages'), 'fas fa-file-invoice-dollar'),
             MenuItem::linkTo(MailboxSentMessageCrudController::class, $this->translator->trans('menu.link_mailbox_sent_message', [], 'messages'), 'fas fa-paper-plane'),
             MenuItem::linkTo(
                 MailboxConversationController::class,

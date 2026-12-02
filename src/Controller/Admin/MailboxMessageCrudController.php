@@ -76,7 +76,7 @@ class MailboxMessageCrudController extends AbstractCrudController
             ->setDefaultSort(['receivedAt' => 'DESC'])
             ->setPaginatorPageSize(30)
             ->showEntityActionsInlined()
-            ->setSearchFields(['subject', 'fromAddress', 'fromName', 'toAddresses', 'messageGroup', 'linkRef', 'conversationId'])
+            ->setSearchFields(['subject', 'fromAddress', 'fromName', 'toAddresses', 'messageGroup', 'linkRef', 'conversationId', 'financeStatus'])
             ->overrideTemplate('crud/index', 'admin/mailbox/message_index.html.twig')
             ->setFormOptions(['csrf_protection' => false]);
     }
@@ -147,6 +147,16 @@ class MailboxMessageCrudController extends AbstractCrudController
             );
         }
 
+        if ($this->listFolder() === MailboxMessage::FOLDER_INBOX) {
+            $filters = $filters->add(
+                ChoiceFilter::new('financeStatus', $this->translator->trans('admin.mailbox_message.finance_status', [], 'messages'))
+                    ->setChoices([
+                        $this->translator->trans('admin.mailbox_message.finance_status_received', [], 'messages') => MailboxMessage::FINANCE_STATUS_RECEIVED,
+                        $this->translator->trans('admin.mailbox_message.finance_status_sent', [], 'messages') => MailboxMessage::FINANCE_STATUS_SENT,
+                    ]),
+            );
+        }
+
         return $filters;
     }
 
@@ -157,6 +167,17 @@ class MailboxMessageCrudController extends AbstractCrudController
         yield IdField::new('id')->hideOnForm();
         yield AssociationField::new('mailbox', $this->translator->trans('admin.mailbox_message.mailbox', [], 'messages'));
         yield TextField::new('messageGroup', $this->translator->trans('admin.mailbox_message.group', [], 'messages'));
+        if (!$isSent) {
+            yield TextField::new('financeStatus', $this->translator->trans('admin.mailbox_message.finance_status', [], 'messages'))
+                ->formatValue(function (mixed $value): string {
+                    $status = (string) $value;
+                    if ($status === MailboxMessage::FINANCE_STATUS_SENT) {
+                        return $this->translator->trans('admin.mailbox_message.finance_status_sent', [], 'messages');
+                    }
+
+                    return $this->translator->trans('admin.mailbox_message.finance_status_received', [], 'messages');
+                });
+        }
         yield DateTimeField::new(
             'receivedAt',
             $this->translator->trans($isSent ? 'admin.mailbox_message.sent_at' : 'admin.mailbox_message.received_at', [], 'messages'),

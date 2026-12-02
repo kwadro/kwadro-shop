@@ -17,6 +17,7 @@ final class MailboxImapSyncService
         private readonly MailboxMessageRepository $messageRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly MailboxAttachmentStorage $attachmentStorage,
+        private readonly MailboxFinanceForwarder $financeForwarder,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -37,6 +38,8 @@ final class MailboxImapSyncService
         $imported = 0;
         $updated = 0;
         $mailbox = null;
+        /** @var list<MailboxMessage> $importedMessages */
+        $importedMessages = [];
 
         try {
             $password = $this->cipher->decrypt($account->getPasswordEncrypted());
@@ -123,6 +126,7 @@ final class MailboxImapSyncService
                 $message->setHasAttachments($attachments !== [] || $this->detectAttachments($mailbox, $uid, $structure));
 
                 $this->entityManager->persist($message);
+                $importedMessages[] = $message;
                 ++$imported;
             }
 
@@ -132,6 +136,10 @@ final class MailboxImapSyncService
             $account->setLastSyncError(null);
             $account->setLastSyncedAt(new \DateTimeImmutable());
             $this->entityManager->flush();
+
+            if ($importedMessages !== []) {
+                $this->financeForwarder->processImported($importedMessages);
+            }
 
             return ['imported' => $imported, 'updated' => $updated, 'error' => null];
         } catch (\Throwable $e) {

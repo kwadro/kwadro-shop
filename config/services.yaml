@@ -42,6 +42,8 @@ parameters:
     env(AI_CONTENT_NOTIFY_FROM): 'noreply@localhost'
     env(FB_META_PIXEL_ID): ''
     env(PARTNER_AFFILIATE_API_BASE): 'https://affiliate.kvadro.if.ua'
+    env(FINANCE_BASE_URL): ''
+    env(FAMILY_INTEGRATION_TOKEN): ''
     shop_default_city: '%env(SHOP_DEFAULT_CITY)%'
     shop_default_package_weight: '%env(SHOP_DEFAULT_PACKAGE_WEIGHT)%'
     shop_default_package_height: '%env(SHOP_DEFAULT_PACKAGE_HEIGHT)%'

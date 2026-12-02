@@ -27,6 +27,12 @@ class MailboxMessage
 
     public const LINK_USER = 'user';
 
+    /** Default after IMAP import — not yet forwarded to Finance. */
+    public const FINANCE_STATUS_RECEIVED = 'received';
+
+    /** Successfully created as a Finance operation. */
+    public const FINANCE_STATUS_SENT = 'sent_to_finance';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -108,6 +114,10 @@ class MailboxMessage
     /** Shared id for a reply thread. Null until the message is part of a reply pair. */
     #[ORM\Column(length: 36, nullable: true)]
     private ?string $conversationId = null;
+
+    /** Finance forward status: received | sent_to_finance */
+    #[ORM\Column(length: 32, options: ['default' => self::FINANCE_STATUS_RECEIVED])]
+    private string $financeStatus = self::FINANCE_STATUS_RECEIVED;
 
     public function __construct()
     {
@@ -409,6 +419,29 @@ class MailboxMessage
         $this->conversationId = $normalized !== '' ? $normalized : null;
 
         return $this;
+    }
+
+    public function getFinanceStatus(): string
+    {
+        return $this->financeStatus;
+    }
+
+    public function setFinanceStatus(string $financeStatus): static
+    {
+        $normalized = trim($financeStatus);
+        $this->financeStatus = $normalized !== '' ? mb_substr($normalized, 0, 32) : self::FINANCE_STATUS_RECEIVED;
+
+        return $this;
+    }
+
+    public function isFinanceReceived(): bool
+    {
+        return $this->financeStatus === self::FINANCE_STATUS_RECEIVED;
+    }
+
+    public function isFinanceSent(): bool
+    {
+        return $this->financeStatus === self::FINANCE_STATUS_SENT;
     }
 
     public function getFromDisplay(): string

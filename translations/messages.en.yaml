@@ -48,6 +48,8 @@ menu.link_mailbox_account: Mailbox accounts
 menu.link_mailbox_account_single: Mailbox account
 menu.link_mailbox_message: Inbox messages
 menu.link_mailbox_message_single: Inbox message
+menu.link_mailbox_finance_rule: Finance send rules
+menu.link_mailbox_finance_rule_single: Finance send rule
 menu.link_mailbox_compose: Compose email
 menu.link_mailbox_sent_message: Sent messages
 menu.link_mailbox_sent_message_single: Sent message
@@ -1301,6 +1303,9 @@ admin.mailbox_account.allowed_from_emails_help: 'Format: email|Group name. *|Gro
 
 admin.mailbox_message.mailbox: Mailbox
 admin.mailbox_message.group: Group
+admin.mailbox_message.finance_status: Status
+admin.mailbox_message.finance_status_received: Received
+admin.mailbox_message.finance_status_sent: Sent to finance
 admin.mailbox_message.filter_all: All
 admin.mailbox_message.filter_reset: Reset filters
 admin.mailbox_message.received_at: Received
@@ -1312,6 +1317,19 @@ admin.mailbox_message.link: Link
 admin.mailbox_message.link_order: 'Order %ref%'
 admin.mailbox_message.link_user: 'User #%ref%'
 admin.mailbox_message.conversation: Conversation
+admin.mailbox_finance_rule.name: Rule name
+admin.mailbox_finance_rule.mailbox: Mailbox account
+admin.mailbox_finance_rule.group: Message group
+admin.mailbox_finance_rule.group_help: Must match the group from the mailbox allowlist (email|Group).
+admin.mailbox_finance_rule.client_id: Finance client_id
+admin.mailbox_finance_rule.participant_id: Finance participant_id
+admin.mailbox_finance_rule.account_id: Finance account_id
+admin.mailbox_finance_rule.account_id_help: Optional. Leave 0 to auto-pick an account by currency (UAH).
+admin.mailbox_finance_rule.category_id: Finance category_id
+admin.mailbox_finance_rule.category_id_help: Optional. Leave 0 to auto-pick a default expense/income category.
+admin.mailbox_finance_rule.type: Type
+admin.mailbox_finance_rule.currency: Currency
+admin.mailbox_finance_rule.is_active: Active
 admin.mailbox_conversation.title: Email conversations
 admin.mailbox_conversation.detail_title: Conversation
 admin.mailbox_conversation.dialog: Dialog

@@ -48,6 +48,8 @@ menu.link_mailbox_account: Поштові акаунти
 menu.link_mailbox_account_single: Поштовий акаунт
 menu.link_mailbox_message: Вхідні листи
 menu.link_mailbox_message_single: Вхідний лист
+menu.link_mailbox_finance_rule: Правила відправки даних
+menu.link_mailbox_finance_rule_single: Правило відправки даних
 menu.link_mailbox_compose: Написати лист
 menu.link_mailbox_sent_message: Відправлені листи
 menu.link_mailbox_sent_message_single: Відправлений лист
@@ -1302,6 +1304,9 @@ admin.mailbox_account.allowed_from_emails_help: 'Формат: email|Назва 
 
 admin.mailbox_message.mailbox: Акаунт
 admin.mailbox_message.group: Група
+admin.mailbox_message.finance_status: Статус
+admin.mailbox_message.finance_status_received: Отриманий
+admin.mailbox_message.finance_status_sent: Відправлений до фінансів
 admin.mailbox_message.filter_all: Усі
 admin.mailbox_message.filter_reset: Скинути фільтр
 admin.mailbox_message.received_at: Отримано
@@ -1313,6 +1318,19 @@ admin.mailbox_message.link: Привʼязка
 admin.mailbox_message.link_order: 'Замовлення %ref%'
 admin.mailbox_message.link_user: 'Користувач #%ref%'
 admin.mailbox_message.conversation: Розмова
+admin.mailbox_finance_rule.name: Назва правила
+admin.mailbox_finance_rule.mailbox: Поштовий акаунт
+admin.mailbox_finance_rule.group: Група листів
+admin.mailbox_finance_rule.group_help: Має збігатися з групою з фільтра акаунта (email|Група).
+admin.mailbox_finance_rule.client_id: Finance client_id
+admin.mailbox_finance_rule.participant_id: Finance participant_id
+admin.mailbox_finance_rule.account_id: Finance account_id
+admin.mailbox_finance_rule.account_id_help: Необовʼязково. 0 = автоматично вибрати рахунок за валютою (UAH).
+admin.mailbox_finance_rule.category_id: Finance category_id
+admin.mailbox_finance_rule.category_id_help: Необовʼязково. 0 = автоматично вибрати категорію витрати/доходу.
+admin.mailbox_finance_rule.type: Тип
+admin.mailbox_finance_rule.currency: Валюта
+admin.mailbox_finance_rule.is_active: Активне
 admin.mailbox_conversation.title: Розмови email
 admin.mailbox_conversation.detail_title: Розмова
 admin.mailbox_conversation.dialog: Діалог

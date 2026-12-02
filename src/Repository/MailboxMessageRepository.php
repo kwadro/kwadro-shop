@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\MailboxAccount;
+use App\Entity\MailboxFinanceSendRule;
 use App\Entity\MailboxMessage;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -539,5 +540,43 @@ class MailboxMessageRepository extends ServiceEntityRepository
         }
 
         return $choices;
+    }
+
+    /**
+     * Inbox messages still waiting to be forwarded for a finance rule.
+     *
+     * @return list<MailboxMessage>
+     */
+    public function findReceivedForFinanceRule(MailboxFinanceSendRule $rule, int $limit = 500): array
+    {
+        $mailbox = $rule->getMailbox();
+        if (!$mailbox instanceof MailboxAccount) {
+            return [];
+        }
+
+        return $this->findReceivedForMailboxGroup($mailbox, $rule->getMessageGroup(), $limit);
+    }
+
+    /**
+     * @return list<MailboxMessage>
+     */
+    public function findReceivedForMailboxGroup(MailboxAccount $mailbox, string $messageGroup, int $limit = 500): array
+    {
+        /** @var list<MailboxMessage> $items */
+        $items = $this->createQueryBuilder('m')
+            ->andWhere('m.mailbox = :mailbox')
+            ->andWhere('m.messageGroup = :group')
+            ->andWhere('m.folder = :folder')
+            ->andWhere('m.financeStatus = :status')
+            ->setParameter('mailbox', $mailbox)
+            ->setParameter('group', trim($messageGroup))
+            ->setParameter('folder', MailboxMessage::FOLDER_INBOX)
+            ->setParameter('status', MailboxMessage::FINANCE_STATUS_RECEIVED)
+            ->orderBy('m.receivedAt', 'ASC')
+            ->setMaxResults(max(1, $limit))
+            ->getQuery()
+            ->getResult();
+
+        return $items;
     }
 }
