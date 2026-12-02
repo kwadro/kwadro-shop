@@ -232,6 +232,8 @@ final class MailboxFinanceForwarder
                 'currency' => $rule->getCurrency(),
                 'category_id' => $categoryId,
                 'description' => $parsed['description'],
+                // Operation date = when the mailbox message was received.
+                'created_at' => $message->getReceivedAt()->format(\DateTimeInterface::ATOM),
             ]);
 
             $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_SENT);
