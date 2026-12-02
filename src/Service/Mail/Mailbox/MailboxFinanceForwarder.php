@@ -33,12 +33,13 @@ final class MailboxFinanceForwarder
      *
      * @param list<MailboxMessage> $messages
      *
-     * @return array{sent: int, skipped: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, failed: int}
      */
     public function processImported(array $messages): array
     {
         $sent = 0;
         $skipped = 0;
+        $ignored = 0;
         $failed = 0;
 
         foreach ($messages as $message) {
@@ -48,6 +49,8 @@ final class MailboxFinanceForwarder
             $result = $this->processMessage($message);
             if ($result === 'sent') {
                 ++$sent;
+            } elseif ($result === 'ignored') {
+                ++$ignored;
             } elseif ($result === 'failed') {
                 ++$failed;
             } else {
@@ -55,15 +58,15 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'failed' => $failed];
+        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
     }
 
     /**
-     * @return array{sent: int, skipped: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, failed: int}
      */
     public function processReceivedMatchingRules(?MailboxAccount $mailbox = null, ?string $messageGroup = null, int $limit = 500): array
     {
@@ -72,11 +75,12 @@ final class MailboxFinanceForwarder
             : $this->ruleRepository->findActive();
 
         if ($rules === []) {
-            return ['sent' => 0, 'skipped' => 0, 'failed' => 0];
+            return ['sent' => 0, 'skipped' => 0, 'ignored' => 0, 'failed' => 0];
         }
 
         $sent = 0;
         $skipped = 0;
+        $ignored = 0;
         $failed = 0;
         $remaining = max(1, $limit);
 
@@ -90,6 +94,9 @@ final class MailboxFinanceForwarder
                 if ($result === 'sent') {
                     ++$sent;
                     --$remaining;
+                } elseif ($result === 'ignored') {
+                    ++$ignored;
+                    --$remaining;
                 } elseif ($result === 'failed') {
                     ++$failed;
                     --$remaining;
@@ -99,15 +106,15 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'failed' => $failed];
+        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
     }
 
     /**
-     * @return array{sent: int, skipped: int, failed: int}
+     * @return array{sent: int, skipped: int, ignored: int, failed: int}
      */
     public function processReceivedWithTarget(
         MailboxAccount $mailbox,
@@ -135,12 +142,15 @@ final class MailboxFinanceForwarder
         $messages = $this->messageRepository->findReceivedForMailboxGroup($mailbox, $messageGroup, $limit);
         $sent = 0;
         $skipped = 0;
+        $ignored = 0;
         $failed = 0;
 
         foreach ($messages as $message) {
             $result = $this->processMessage($message, $rule);
             if ($result === 'sent') {
                 ++$sent;
+            } elseif ($result === 'ignored') {
+                ++$ignored;
             } elseif ($result === 'failed') {
                 ++$failed;
             } else {
@@ -148,15 +158,15 @@ final class MailboxFinanceForwarder
             }
         }
 
-        if ($sent > 0 || $failed > 0) {
+        if ($sent > 0 || $ignored > 0 || $failed > 0) {
             $this->entityManager->flush();
         }
 
-        return ['sent' => $sent, 'skipped' => $skipped, 'failed' => $failed];
+        return ['sent' => $sent, 'skipped' => $skipped, 'ignored' => $ignored, 'failed' => $failed];
     }
 
     /**
-     * @return 'sent'|'skipped'|'failed'
+     * @return 'sent'|'skipped'|'ignored'|'failed'
      */
     public function processMessage(MailboxMessage $message, ?MailboxFinanceSendRule $forcedRule = null): string
     {
@@ -187,6 +197,16 @@ final class MailboxFinanceForwarder
             $message->getBodyPreview(),
             $message->getSubject(),
         );
+
+        if ($this->isCardToCardTransfer($content)) {
+            $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_CARD_TRANSFER);
+            $this->logger->info('Mailbox finance forward ignored: card-to-card transfer.', [
+                'message_id' => $message->getId(),
+            ]);
+
+            return 'ignored';
+        }
+
         $parsed = $this->parser->parse($content);
         if ($parsed === null) {
             $this->logger->info('Mailbox finance forward skipped: amount/description not found.', [
@@ -194,6 +214,15 @@ final class MailboxFinanceForwarder
             ]);
 
             return 'skipped';
+        }
+
+        if ($this->isCardToCardTransfer($parsed['description'])) {
+            $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_CARD_TRANSFER);
+            $this->logger->info('Mailbox finance forward ignored: card-to-card transfer.', [
+                'message_id' => $message->getId(),
+            ]);
+
+            return 'ignored';
         }
 
         if (!$this->financeApiClient->isConfigured()) {
@@ -324,5 +353,16 @@ final class MailboxFinanceForwarder
         $this->resolvedCategoryCache[$cacheKey] = $createdId;
 
         return $createdId;
+    }
+
+    private function isCardToCardTransfer(string $text): bool
+    {
+        $normalized = mb_strtolower(trim($text));
+        if ($normalized === '') {
+            return false;
+        }
+
+        // PrivatBank notifications for moving money between own cards.
+        return str_contains($normalized, 'переказ на мою картку');
     }
 }

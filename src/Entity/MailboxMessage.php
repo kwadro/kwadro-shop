@@ -33,6 +33,9 @@ class MailboxMessage
     /** Successfully created as a Finance operation. */
     public const FINANCE_STATUS_SENT = 'sent_to_finance';
 
+    /** Ignored card-to-card transfer (e.g. "Переказ на мою картку"). */
+    public const FINANCE_STATUS_CARD_TRANSFER = 'card_transfer';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -442,6 +445,11 @@ class MailboxMessage
     public function isFinanceSent(): bool
     {
         return $this->financeStatus === self::FINANCE_STATUS_SENT;
+    }
+
+    public function isFinanceCardTransfer(): bool
+    {
+        return $this->financeStatus === self::FINANCE_STATUS_CARD_TRANSFER;
     }
 
     public function getFromDisplay(): string
