@@ -203,14 +203,22 @@ final class MailboxFinanceForwarder
         }
 
         try {
+            // "+" => income, "-" => expense; unsigned amounts keep the rule default.
+            $operationType = match ($parsed['sign'] ?? '') {
+                '+' => MailboxFinanceSendRule::TYPE_INCOME,
+                '-' => MailboxFinanceSendRule::TYPE_EXPENSE,
+                default => $rule->getOperationType(),
+            };
+
             $accountId = $this->resolveAccountId($rule);
-            $categoryId = $this->resolveCategoryId($rule);
+            $categoryId = $this->resolveCategoryId($rule, $operationType);
             if ($accountId <= 0 || $categoryId <= 0) {
                 $this->logger->warning('Mailbox finance forward skipped: account/category could not be resolved.', [
                     'message_id' => $message->getId(),
                     'client_id' => $rule->getFinanceClientId(),
                     'account_id' => $accountId,
                     'category_id' => $categoryId,
+                    'type' => $operationType,
                 ]);
 
                 return 'failed';
@@ -219,7 +227,7 @@ final class MailboxFinanceForwarder
             $this->financeApiClient->createOperation($rule->getFinanceClientId(), [
                 'account_id' => $accountId,
                 'participant_id' => $rule->getFinanceParticipantId(),
-                'type' => $rule->getOperationType(),
+                'type' => $operationType,
                 'amount' => $parsed['amount'],
                 'currency' => $rule->getCurrency(),
                 'category_id' => $categoryId,
@@ -267,18 +275,21 @@ final class MailboxFinanceForwarder
         return $fallback;
     }
 
-    private function resolveCategoryId(MailboxFinanceSendRule $rule): int
+    private function resolveCategoryId(MailboxFinanceSendRule $rule, ?string $operationType = null): int
     {
-        if ($rule->getFinanceCategoryId() > 0) {
+        $operationType = $operationType ?? $rule->getOperationType();
+        // Fixed category only when it matches the resolved operation type
+        // (a "+" amount becomes income even if the rule defaults to expense).
+        if ($rule->getFinanceCategoryId() > 0 && $operationType === $rule->getOperationType()) {
             return $rule->getFinanceCategoryId();
         }
 
-        $cacheKey = $rule->getFinanceClientId().'|'.$rule->getOperationType();
+        $cacheKey = $rule->getFinanceClientId().'|'.$operationType;
         if (isset($this->resolvedCategoryCache[$cacheKey])) {
             return $this->resolvedCategoryCache[$cacheKey];
         }
 
-        $isIncome = $rule->getOperationType() === MailboxFinanceSendRule::TYPE_INCOME;
+        $isIncome = $operationType === MailboxFinanceSendRule::TYPE_INCOME;
         $categories = $isIncome
             ? $this->financeApiClient->fetchIncomeCategories($rule->getFinanceClientId())
             : $this->financeApiClient->fetchExpenseCategories($rule->getFinanceClientId());

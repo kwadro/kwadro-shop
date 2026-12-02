@@ -4,14 +4,15 @@ namespace App\Service\Mail\Mailbox;
 
 /**
  * Parses PrivatBank SMS/email bodies such as:
- * "-90₴ Ресторани, кафе, бари. Maestro, Ivano-Frankiv 4*02 12:23 Бал. 87 293.66₴ ..."
+ * "-90₴ Ресторани, кафе, бари. ..."
+ * "+99 004.31₴ Поповнення. ..."
  *
- * @phpstan-type ParsedExpense array{amount: string, description: string, signed_amount: float}
+ * @phpstan-type ParsedAmount array{amount: string, description: string, sign: string, signed_amount: float}
  */
 final class PrivatBankSmsExpenseParser
 {
     /**
-     * @return array{amount: string, description: string, signed_amount: float}|null
+     * @return array{amount: string, description: string, sign: string, signed_amount: float}|null
      */
     public function parse(?string $content): ?array
     {
@@ -24,22 +25,34 @@ final class PrivatBankSmsExpenseParser
         $candidate = $text;
         foreach (preg_split("/\n+/u", $text) ?: [] as $line) {
             $line = trim($line);
-            if ($line !== '' && preg_match('/^[+-]?\s*\d/u', $line)) {
+            if ($line !== '' && preg_match('/^[+-]\s*\d/u', $line)) {
                 $candidate = $line;
                 break;
             }
+            if ($line !== '' && preg_match('/^\d/u', $line) && $candidate === $text) {
+                $candidate = $line;
+            }
         }
 
-        // Amount with optional sign, then ₴ / грн / UAH.
+        // Amount with optional/required sign, optional currency, then description.
+        // Currency may be omitted for some income notifications: "+99 004.31 ..."
         if (!preg_match(
-            '/^([+-]?)\s*(\d{1,3}(?:[\s\x{00A0}]\d{3})*|\d+)(?:[.,](\d{1,2}))?\s*(?:₴|грн\.?|UAH)[\s,:]*(.*)$/ui',
+            '/^([+-])\s*(\d{1,3}(?:[\s\x{00A0}]\d{3})*|\d+)(?:[.,](\d{1,2}))?\s*(?:₴|грн\.?|UAH)?[\s,:]*(.+)$/ui',
             $candidate,
             $matches,
         )) {
-            return null;
+            // Fallback: unsigned amount still requires an explicit currency marker.
+            if (!preg_match(
+                '/^()\s*(\d{1,3}(?:[\s\x{00A0}]\d{3})*|\d+)(?:[.,](\d{1,2}))?\s*(?:₴|грн\.?|UAH)[\s,:]*(.+)$/ui',
+                $candidate,
+                $matches,
+            )) {
+                return null;
+            }
         }
 
-        $sign = ($matches[1] ?? '') === '-' ? -1.0 : 1.0;
+        $rawSign = (string) ($matches[1] ?? '');
+        $sign = $rawSign === '+' || $rawSign === '-' ? $rawSign : '';
         $intPart = preg_replace('/[\s\x{00A0}]/u', '', (string) ($matches[2] ?? '')) ?? '';
         $frac = (string) ($matches[3] ?? '');
         if ($intPart === '' || !ctype_digit($intPart)) {
@@ -58,10 +71,13 @@ final class PrivatBankSmsExpenseParser
             return null;
         }
 
+        $signed = $sign === '-' ? -$amountFloat : $amountFloat;
+
         return [
             'amount' => number_format($amountFloat, 2, '.', ''),
             'description' => mb_substr($description, 0, 2000),
-            'signed_amount' => $sign * $amountFloat,
+            'sign' => $sign,
+            'signed_amount' => $signed,
         ];
     }
 
