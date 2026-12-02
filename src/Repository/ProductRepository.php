@@ -961,43 +961,54 @@ class ProductRepository extends ServiceEntityRepository
      *
      * @return list<Product>
      */
-    public function findForProductFeed(): array
+    /**
+     * Yields feed products in batches and clears the entity manager between chunks
+     * so large catalogs stay within PHP memory limits.
+     *
+     * @return \Generator<int, Product>
+     */
+    public function findForProductFeed(int $batchSize = 250): \Generator
     {
         /** @var list<int|string> $ids */
         $ids = $this->createQueryBuilder('p')
             ->select('DISTINCT p.id')
             ->innerJoin('p.categories', 'c')
             ->andWhere('p.enabled = true')
-//          ->andWhere('p.in_stock = true')
+            // Include out-of-stock products; feed builders mark availability.
             ->andWhere('c.enabled = true')
             ->andWhere('c.publish_to_feed = true')
-//            ->andWhere('EXISTS (
-//                SELECT 1 FROM App\Entity\ProductOffer o_avail
-//                WHERE o_avail.product = p AND o_avail.qty > 0
-//            )')
             ->orderBy('p.id', 'ASC')
             ->getQuery()
             ->getSingleColumnResult();
 
         $ids = array_values(array_map('intval', $ids));
         if ($ids === []) {
-            return [];
+            return;
         }
 
-        /** @var list<Product> $products */
-        $products = $this->createQueryBuilder('p')
-            ->addSelect('c', 'o', 's')
-            ->innerJoin('p.categories', 'c')
-            ->leftJoin('p.offers', 'o')
-            ->leftJoin('o.supplier', 's')
-            ->andWhere('p.id IN (:ids)')
-            ->andWhere('c.enabled = true')
-            ->andWhere('c.publish_to_feed = true')
-            ->setParameter('ids', $ids)
-            ->orderBy('p.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+        $batchSize = max(50, $batchSize);
+        $em = $this->getEntityManager();
 
-        return $products;
+        foreach (array_chunk($ids, $batchSize) as $chunk) {
+            /** @var list<Product> $products */
+            $products = $this->createQueryBuilder('p')
+                ->addSelect('c', 'o', 's')
+                ->innerJoin('p.categories', 'c')
+                ->leftJoin('p.offers', 'o')
+                ->leftJoin('o.supplier', 's')
+                ->andWhere('p.id IN (:ids)')
+                ->andWhere('c.enabled = true')
+                ->andWhere('c.publish_to_feed = true')
+                ->setParameter('ids', $chunk)
+                ->orderBy('p.id', 'ASC')
+                ->getQuery()
+                ->getResult();
+
+            foreach ($products as $product) {
+                yield $product;
+            }
+
+            $em->clear();
+        }
     }
 }

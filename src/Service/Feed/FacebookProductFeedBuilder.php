@@ -81,14 +81,14 @@ final class FacebookProductFeedBuilder
      */
     private function mapProduct(Product $product, ProductFeedSetting $setting, string $baseUrl): ?array
     {
-        $available = true;
-        if (!$product->isAvailableForSale()) {
-            $available = false;
-        }
-
         $offer = $product->getLowestAvailableOffer();
+        $available = $product->isAvailableForSale() && $offer !== null;
+        // Out-of-stock items still need a price for the catalog feed.
         if ($offer === null) {
-            $available = false;
+            $offer = $product->getLowestOffer();
+        }
+        if ($offer === null) {
+            return null;
         }
 
         $feedCategory = $this->applySettingFallbacks($this->resolveFeedCategory($product), $setting);
@@ -130,6 +130,8 @@ final class FacebookProductFeedBuilder
             'slug' => $product->getSlug(),
         ], UrlGeneratorInterface::ABSOLUTE_URL);
 
+        $qty = $product->getStockQty() > 0 ? $product->getStockQty() : $offer->getQty();
+
         return [
             (string)($product->getSku() !== '' ? $product->getSku() : $product->getId()),
             $title,
@@ -145,7 +147,7 @@ final class FacebookProductFeedBuilder
             $feedCategory['product_type'],
             implode(',', $additional),
             $salePrice,
-            (string)max(1, $product->getStockQty() > 0 ? $product->getStockQty() : $offer->getQty()),
+            (string)max($available ? 1 : 0, $qty),
         ];
     }
 

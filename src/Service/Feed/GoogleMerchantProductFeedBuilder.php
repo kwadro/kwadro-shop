@@ -64,14 +64,14 @@ final class GoogleMerchantProductFeedBuilder
         ProductFeedSetting $setting,
         string $baseUrl,
     ): void {
-        $available = true;
-        if (!$product->isAvailableForSale()) {
-            $available = false;
-        }
-
         $offer = $product->getLowestAvailableOffer();
+        $available = $product->isAvailableForSale() && $offer !== null;
+        // Out-of-stock items still need a price for the catalog feed.
         if ($offer === null) {
-            $available = false;
+            $offer = $product->getLowestOffer();
+        }
+        if ($offer === null) {
+            return;
         }
 
         $images = $product->getGalleryForCatalog();
