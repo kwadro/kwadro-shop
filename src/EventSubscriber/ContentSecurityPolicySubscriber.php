@@ -68,6 +68,7 @@ final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
             'https://www.facebook.com',
             'https://www.googletagmanager.com',
             'https://www.google-analytics.com',
+            'https://pay.google.com',
             'https://static.liqpay.ua',
             'https://cdn.jsdelivr.net',
         ];
@@ -102,6 +103,12 @@ final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
             'https://www.google-analytics.com',
             'https://region1.google-analytics.com',
             'https://stats.g.doubleclick.net',
+            // Payment Request / Google Pay manifests (LiqPay checkout).
+            'https://www.google.com',
+            'https://pay.google.com',
+            'https://google.com',
+            'https://apple.com',
+            'https://www.apple.com',
             'https://api.novaposhta.ua',
             'https://static.liqpay.ua',
             'https://www.liqpay.ua',
@@ -112,15 +119,10 @@ final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
             "'self'",
             'https://www.googletagmanager.com',
             'https://www.facebook.com',
+            'https://pay.google.com',
+            'https://www.google.com',
             'https://static.liqpay.ua',
             'https://www.liqpay.ua',
-        ];
-
-        $formAction = [
-            "'self'",
-            'https://www.facebook.com',
-            'https://www.liqpay.ua',
-            'https://static.liqpay.ua',
         ];
 
         if ($isAdmin) {
@@ -128,6 +130,8 @@ final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
             $scriptSrc[] = "'unsafe-eval'"; // EasyAdmin / some admin widgets still need it.
         }
 
+        // Intentionally omit form-action: Chrome also enforces it on post-submit redirects
+        // (Monobank/LiqPay pay URLs) and reports the original form URL, which blocks checkout.
         $directives = [
             "default-src 'self'",
             "base-uri 'self'",
@@ -139,7 +143,6 @@ final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
             'font-src '.implode(' ', array_unique($fontSrc)),
             'connect-src '.implode(' ', array_unique($connectSrc)),
             'frame-src '.implode(' ', array_unique($frameSrc)),
-            'form-action '.implode(' ', array_unique($formAction)),
             "worker-src 'self' blob:",
             "media-src 'self' data: blob:",
             "manifest-src 'self'",

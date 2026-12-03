@@ -33,9 +33,9 @@ class CrossOriginOpenerPolicySubscriber implements EventSubscriberInterface
             return;
         }
 
-        // same-origin puts this document in its own browsing context group when opened via
-        // window.open(), so the opener cannot keep a live reference (bfcache blocker).
-        $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        // same-origin-allow-popups keeps bfcache benefits for most pages while allowing
+        // Google Pay / LiqPay payment popups (same-origin breaks Payment Request).
+        $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     }
 
     private function isHtmlResponse(Request $request, Response $response): bool

@@ -290,11 +290,14 @@ class CheckoutController extends AbstractController
                         }
 
                         if ($result->getType() === 'liqpay_form') {
-                            return $this->render('shop/checkout/payment_redirect.html.twig', [
-                                'action' => $result->getAction(),
-                                'data' => $result->getData(),
-                                'signature' => $result->getSignature(),
-                            ]);
+                            // Top-level redirect into LiqPay avoids an intermediate page whose
+                            // COOP/CSP can break Google Pay on the hosted checkout.
+                            return $this->redirect(sprintf(
+                                '%s?data=%s&signature=%s',
+                                (string) $result->getAction(),
+                                rawurlencode((string) $result->getData()),
+                                rawurlencode((string) $result->getSignature()),
+                            ));
                         }
                     } catch (\Throwable $exception) {
                         $this->addFlash('error', 'shop.checkout.payment_failed');
