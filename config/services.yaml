@@ -44,6 +44,10 @@ parameters:
     env(PARTNER_AFFILIATE_API_BASE): 'https://affiliate.kvadro.if.ua'
     env(FINANCE_BASE_URL): ''
     env(FAMILY_INTEGRATION_TOKEN): ''
+    env(CSP_ENABLED): '1'
+    env(CSP_REPORT_ONLY): '0'
+    csp_enabled_default: true
+    csp_report_only_default: false
     shop_default_city: '%env(SHOP_DEFAULT_CITY)%'
     shop_default_package_weight: '%env(SHOP_DEFAULT_PACKAGE_WEIGHT)%'
     shop_default_package_height: '%env(SHOP_DEFAULT_PACKAGE_HEIGHT)%'
