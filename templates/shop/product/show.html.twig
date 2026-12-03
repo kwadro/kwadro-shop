@@ -51,15 +51,17 @@
     {% if contentId is empty %}
         {% set contentId = product.id %}
     {% endif %}
-    {% if pixel_id matches '/^[0-9]{5,20}$/' %}
+    {% if setting.tracking.meta_pixel_enabled|default(false) and pixel_id matches '/^[0-9]{5,20}$/' %}
         <script>
-            fbq('track', 'ViewContent', {
-                content_ids: [{{ contentId|json_encode|raw }}],
-                content_type: 'product',
-                content_name: {{ product.name|json_encode|raw }},
-                value: {{ product.price|default(0) }},
-                currency: 'UAH'
-            });
+            if (typeof fbq === 'function') {
+                fbq('track', 'ViewContent', {
+                    content_ids: [{{ contentId|json_encode|raw }}],
+                    content_type: 'product',
+                    content_name: {{ product.name|json_encode|raw }},
+                    value: {{ product.price|default(0) }},
+                    currency: 'UAH'
+                });
+            }
         </script>
     {% endif %}
 {% endblock %}

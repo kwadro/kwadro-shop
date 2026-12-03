@@ -11,6 +11,9 @@ class NovaPoshtaDeliveryQuoteService
 
     private ?string $senderCityRef = null;
 
+    /** @var array<string, bool> */
+    private array $knownCityRefs = [];
+
     public function __construct(
         private readonly NovaPoshtaClient $novaPoshtaClient,
         private readonly string $defaultCity = 'Івано-Франківськ',
@@ -40,9 +43,7 @@ class NovaPoshtaDeliveryQuoteService
             return null;
         }
 
-        $senderCityRef = $senderCityRef !== null && trim($senderCityRef) !== ''
-            ? trim($senderCityRef)
-            : $this->resolveSenderCityRef();
+        $senderCityRef = $this->normalizeSenderCityRef($senderCityRef);
         if ($senderCityRef === null) {
             return null;
         }
@@ -73,12 +74,18 @@ class NovaPoshtaDeliveryQuoteService
         return $quote;
     }
 
-    private function resolveSenderCityRef(): ?string
+    private function normalizeSenderCityRef(?string $senderCityRef): ?string
     {
-        if ($this->senderCityRefOverride !== null && $this->senderCityRefOverride !== '') {
-            return $this->senderCityRefOverride;
+        $candidate = $senderCityRef !== null ? trim($senderCityRef) : '';
+        if ($candidate !== '' && $this->isKnownCityRef($candidate)) {
+            return $candidate;
         }
 
+        return $this->resolveSenderCityRef();
+    }
+
+    private function resolveSenderCityRef(): ?string
+    {
         if ($this->senderCityRef !== null) {
             return $this->senderCityRef !== '' ? $this->senderCityRef : null;
         }
@@ -89,9 +96,25 @@ class NovaPoshtaDeliveryQuoteService
             return null;
         }
 
+        $override = $this->senderCityRefOverride !== null ? trim($this->senderCityRefOverride) : '';
+        if ($override !== '' && $this->isKnownCityRef($override)) {
+            $this->senderCityRef = $override;
+
+            return $this->senderCityRef;
+        }
+
         $city = $this->novaPoshtaClient->findCityByName($this->defaultCity);
         $this->senderCityRef = $city['ref'] ?? '';
 
         return $this->senderCityRef !== '' ? $this->senderCityRef : null;
+    }
+
+    private function isKnownCityRef(string $ref): bool
+    {
+        if (!array_key_exists($ref, $this->knownCityRefs)) {
+            $this->knownCityRefs[$ref] = $this->novaPoshtaClient->findCityByRef($ref) !== null;
+        }
+
+        return $this->knownCityRefs[$ref];
     }
 }

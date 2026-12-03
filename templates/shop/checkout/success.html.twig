@@ -48,9 +48,10 @@
 
 {% block javascripts %}
     {% if order %}
-        {% set pixel_id = site_settings().tracking.meta_pixel_id|default('') %}
+        {% set tracking = site_settings().tracking|default({}) %}
+        {% set pixel_id = tracking.meta_pixel_id|default('') %}
         {% set contentIds = order.content_ids|default([]) %}
-        {% if pixel_id matches '/^[0-9]{5,20}$/' %}
+        {% if tracking.meta_pixel_enabled|default(false) and pixel_id matches '/^[0-9]{5,20}$/' %}
             <script>
                 (function () {
                     var key = 'fbq-purchase-' + {{ order.id|default('')|json_encode|raw }};
