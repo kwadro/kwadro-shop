@@ -34,5 +34,5 @@ liip_imagine:
             quality: 100
             filters:
                 thumbnail:
-                    size: [375, 197]
-                    mode: outbound
+                    size: [600, 315]
+                    mode: inset

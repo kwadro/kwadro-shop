@@ -1,4 +1,52 @@
 <script>
+    const productGallery = document.querySelector('.shop-product__gallery');
+    const productCategoryNav = document.querySelector('.shop-category-nav');
+    const productGalleryDesktopMq = window.matchMedia('(min-width: 901px)');
+    let productGallerySyncFrame = 0;
+
+    const syncProductGalleryViewport = () => {
+        if (!productGallery) {
+            return;
+        }
+
+        if (!productGalleryDesktopMq.matches) {
+            productGallery.style.removeProperty('--shop-product-gallery-height');
+            return;
+        }
+
+        // Fixed height: menu bottom → viewport bottom, minus 10px gap.
+        // Use document position so scroll does not change the value.
+        const menuBottom = productCategoryNav
+            ? Math.round(productCategoryNav.getBoundingClientRect().bottom + window.scrollY)
+            : 0;
+        const height = Math.max(240, Math.round(window.innerHeight - menuBottom - 10));
+        productGallery.style.setProperty('--shop-product-gallery-height', `${height}px`);
+    };
+
+    const scheduleProductGallerySync = () => {
+        if (productGallerySyncFrame) {
+            return;
+        }
+        productGallerySyncFrame = window.requestAnimationFrame(() => {
+            productGallerySyncFrame = 0;
+            syncProductGalleryViewport();
+        });
+    };
+
+    if (productGallery) {
+        scheduleProductGallerySync();
+        window.addEventListener('resize', scheduleProductGallerySync);
+        if (typeof productGalleryDesktopMq.addEventListener === 'function') {
+            productGalleryDesktopMq.addEventListener('change', scheduleProductGallerySync);
+        } else if (typeof productGalleryDesktopMq.addListener === 'function') {
+            productGalleryDesktopMq.addListener(scheduleProductGallerySync);
+        }
+        window.addEventListener('load', scheduleProductGallerySync);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(scheduleProductGallerySync).catch(() => {});
+        }
+    }
+
     const thumbsTrack = document.querySelector('[data-thumbs-track]');
     const thumbsPrev = document.querySelector('[data-thumbs-prev]');
     const thumbsNext = document.querySelector('[data-thumbs-next]');

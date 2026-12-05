@@ -373,6 +373,18 @@ class ProductService
         $headerPattern = implode('|', array_map(static fn(string $h): string => preg_quote($h, '/'), $headers));
         $text = preg_replace('/\s+(' . $headerPattern . ')(?:\s*[:：]\s*|\s+)/u', "\n\n$1\n", $text) ?? $text;
 
+        // After "Характеристики", bare "Розміри" → "Розміри:".
+        $text = preg_replace(
+            '/(Характеристики\b(?:\s*[:：])?)(\s+)Розміри(?!\s*[:：])/u',
+            '$1$2Розміри:',
+            $text,
+        ) ?? $text;
+        $text = preg_replace('/^Розміри$/mu', 'Розміри:', $text) ?? $text;
+
+        // Keep numeric values with their units on one line ("1200\nВт" → "1200 Вт").
+        $unitToken = '(?:Вт|кВт|мВт|ВА|л|мл|кг|г|мг|т|см|мм|м|км|Гц|кГц|МГц|В|А|мА|бар|Па|кПа|об\/хв|шт\.?|°C|℃)';
+        $text = preg_replace('/(\d)\s*\n\s*(' . $unitToken . ')\b/u', '$1 $2', $text) ?? $text;
+
         // Characteristic rows: "Тип: …. Матеріал: …." → one per line.
         $text = preg_replace('/\.\s+(?=[\p{L}][^.\n]{0,40}:)/u', ".\n", $text) ?? $text;
 

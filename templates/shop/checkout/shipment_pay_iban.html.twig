@@ -1,5 +1,11 @@
 {% extends 'shop/layout.html.twig' %}
 
+{% block shop_category_nav %}
+    {% if home_template() not in ['2', '3'] %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
 {% block title %}{{ 'shop.shipment_pay_iban.title'|trans }}{% endblock %}
 
 {% block main %}

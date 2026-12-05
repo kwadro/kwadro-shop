@@ -98,13 +98,16 @@ class HomeController extends AbstractController
         }
 
         $heroSlides = $this->resolveHeroSlides($homeSetting);
+        $featuredDeals = $this->resolveFeaturedDeals($homeSetting, $products);
 
         return $this->render('shop/home/index.html.twig', [
+            'homeTemplate' => $homeSetting?->getTemplate() ?? HomepageSetting::DEFAULT_TEMPLATE,
             'heroSlides' => $heroSlides,
             'categories' => $categories,
             'categoriesPerRow' => $categoriesPerRow,
             'primaryCategory' => $primaryCategory,
             'products' => $products,
+            'featuredDeals' => $featuredDeals,
             'productsSliderMin' => $productsSliderMin,
             'articles' => $articles,
             'sliderAutoplay' => [
@@ -349,6 +352,63 @@ class HomeController extends AbstractController
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Template 2 pink band: up to two selected products with optional custom images.
+     *
+     * @param list<array<string, mixed>> $fallbackProducts
+     *
+     * @return list<array{product: array<string, mixed>, customImage: ?string, customImageMobile: ?string}>
+     */
+    private function resolveFeaturedDeals(?HomepageSetting $homeSetting, array $fallbackProducts): array
+    {
+        $images = [
+            $homeSetting?->getFeaturedImage1(),
+            $homeSetting?->getFeaturedImage2(),
+        ];
+        $mobileImages = [
+            $homeSetting?->getFeaturedImage1Mobile(),
+            $homeSetting?->getFeaturedImage2Mobile(),
+        ];
+        $featuredIds = $homeSetting?->getFeaturedProductIds() ?? [];
+        $byId = [];
+
+        if ($featuredIds !== []) {
+            foreach ($this->productCatalog->getHomepageProducts(\count($featuredIds), $featuredIds) as $product) {
+                $id = (int) ($product['id'] ?? 0);
+                if ($id > 0) {
+                    $byId[$id] = $product;
+                }
+            }
+        }
+
+        $deals = [];
+        foreach ($featuredIds as $index => $id) {
+            if (!isset($byId[$id])) {
+                continue;
+            }
+            $deals[] = [
+                'product' => $byId[$id],
+                'customImage' => $images[$index] ?? null,
+                'customImageMobile' => $mobileImages[$index] ?? null,
+            ];
+        }
+
+        if ($deals !== []) {
+            return $deals;
+        }
+
+        // Fallback: first two products from the products block.
+        foreach (\array_slice($fallbackProducts, 0, 2) as $index => $product) {
+            $deals[] = [
+                'product' => $product,
+                'customImage' => $images[$index] ?? null,
+                'customImageMobile' => $mobileImages[$index] ?? null,
+            ];
+        }
+
+        return $deals;
+    }
+
     private function resolveHomepageProducts(?HomepageSetting $homeSetting, int $limit): array
     {
         $topIds = $homeSetting?->getTopProductIds() ?? [];

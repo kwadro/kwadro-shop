@@ -454,6 +454,26 @@ admin.shop_mega_menu.item_category_placeholder: Оберіть категорі�
 admin.homepage_setting.fieldset_general: Сайт і мова
 admin.homepage_setting.site: Сайт
 admin.homepage_setting.locale: Мова
+admin.homepage_setting.template: Темплейт головної
+admin.homepage_setting.template_1: Темплейт 1 (поточний)
+admin.homepage_setting.template_2: Темплейт 2 (deals, рожевий)
+admin.homepage_setting.template_3: Темплейт 3 (deals, зелений)
+admin.homepage_setting.template_help: Візуальний макет головної сторінки. Темплейт 1 — поточний дизайн. Темплейти 2 і 3 мають однаковий deals-layout; 2 — рожевий, 3 — зелений. Окремий лого/фавікон для темплейта 2 діє лише коли вибрано темплейт 2.
+admin.homepage_setting.logo_template_2: Логотип (темплейт 2)
+admin.homepage_setting.logo_template_2_help: Показується в шапці, коли вибрано темплейт 2. Якщо порожньо — береться звичайний логотип з налаштувань шапки.
+admin.homepage_setting.fieldset_featured_template_2: Топ-пропозиції (темплейти 2 і 3)
+admin.homepage_setting.fieldset_featured_template_2_help: Два товари у верхній смузі головної для темплейтів 2 і 3. Кастомні картинки лише для головної; пропорції можуть бути будь-які.
+admin.homepage_setting.featured_product_1: Товар 1 (featured)
+admin.homepage_setting.featured_product_2: Товар 2 (featured)
+admin.homepage_setting.featured_product_help: Для верхньої смуги головної на темплейтах 2 і 3. Якщо порожньо — беруться перші товари з блоку продуктів.
+admin.homepage_setting.featured_image_1: Кастомна картинка для товару 1 (десктоп)
+admin.homepage_setting.featured_image_2: Кастомна картинка для товару 2 (десктоп)
+admin.homepage_setting.featured_image_help: Опційна десктопна картинка лише для головної. Може мати інші пропорції; якщо порожньо — береться фото з галереї товару.
+admin.homepage_setting.featured_image_1_mobile: Кастомна картинка для товару 1 (мобільна)
+admin.homepage_setting.featured_image_2_mobile: Кастомна картинка для товару 2 (мобільна)
+admin.homepage_setting.featured_image_mobile_help: Опційна мобільна картинка лише для головної. Якщо порожньо — використовується десктопна кастомна (або фото з галереї товару).
+admin.homepage_setting.favicon_template_2: Фавікон (темплейт 2)
+admin.homepage_setting.favicon_template_2_help: Показується в вкладці браузера, коли вибрано темплейт 2. Якщо порожньо — береться звичайний фавікон з налаштувань шапки.
 admin.homepage_setting.fieldset_promo_strip: Рекламна полоска
 admin.homepage_setting.fieldset_promo_strip_help: Верхня смуга на всіх сторінках магазину з прокруткою HTML-написів. Показується, коли блок увімкнено і є хоча б один активний айтем.
 admin.homepage_setting.promo_strip_dismissible: Можна закривати
@@ -1551,6 +1571,13 @@ shop.home.category_products: '%count% товарів'
 shop.home.category_subcategories: '%count% підкатегорій'
 shop.home.products_title: Нові пропозиції
 shop.home.products_lead: Свіжі товари в наявності — купуйте онлайн з доставкою по Україні.
+shop.home.featured_deals: Топ пропозиції
+shop.home.featured_label_experience: Топ пропозиція
+shop.home.featured_label_flash: Flash deal
+shop.home.see_deal: Дивитись пропозицію
+shop.home.see_category: Дивитись категорію
+shop.home.deal_price_from: Від
+shop.home.deal_price_instead: замість
 shop.home.products_prev: Попередні товари
 shop.home.products_next: Наступні товари
 shop.home.blog_top_title: Перед покупкою

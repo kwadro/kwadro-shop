@@ -7,8 +7,8 @@
     {% set gallery = product.gallery|default([]) %}
     {% set supplierSlug = product.supplier.slug|default(null) %}
     {% set defaultProductImage = {
-        full: asset('uploads/logo/' ~ (setting.header.logo|default('favicon.png'))),
-        thumb: asset('uploads/logo/' ~ (setting.header.logo|default('favicon.png'))),
+        full: asset('uploads/logo/' ~ (shop_logo()|default(setting.header.logo|default('favicon.png')))),
+        thumb: asset('uploads/logo/' ~ (shop_logo()|default(setting.header.logo|default('favicon.png')))),
         alt: product.name,
     } %}
     {% set mainImage = gallery|length > 0 ? gallery[0] : defaultProductImage %}
@@ -86,7 +86,7 @@
                 {% set linkedCategories = product.categories|default([]) %}
                 {% if linkedCategories|length > 0 %}
                     {% for category in linkedCategories %}
-                        {% if not loop.first %}<span class="shop-product__category-sep">,</span> {% endif %}
+                        {% if not loop.first %}<span class="shop-product__category-sep" aria-hidden="true"></span>{% endif %}
                         <a href="{{ path('shop_category', {_locale: app.request.locale, slug: category.slug}) }}">{{ category.name }}</a>
                     {% endfor %}
                 {% elseif product.category %}
@@ -233,21 +233,21 @@
                     <li>{{ feature }}</li>
                 {% endfor %}
             </ul>
-        </div>
 
-        {% if product.attributes|default([]) is not empty %}
-            <section class="shop-product__attributes" aria-labelledby="product-attributes-title">
-                <h2 id="product-attributes-title" class="shop-product__attributes-title">{{ 'shop.product.attributes_title'|trans }}</h2>
-                <dl class="shop-product__attributes-list">
-                    {% for attribute in product.attributes %}
-                        <div class="shop-product__attribute">
-                            <dt>{{ attribute.name }}</dt>
-                            <dd>{{ attribute.value }}</dd>
-                        </div>
-                    {% endfor %}
-                </dl>
-            </section>
-        {% endif %}
+            {% if product.attributes|default([]) is not empty %}
+                <section class="shop-product__attributes" aria-labelledby="product-attributes-title">
+                    <h2 id="product-attributes-title" class="shop-product__attributes-title">{{ 'shop.product.attributes_title'|trans }}</h2>
+                    <dl class="shop-product__attributes-list">
+                        {% for attribute in product.attributes %}
+                            <div class="shop-product__attribute">
+                                <dt>{{ attribute.name }}</dt>
+                                <dd>{{ attribute.value }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            {% endif %}
+        </div>
     </article>
 
     <section class="shop-product__description">

@@ -24,6 +24,7 @@ final class ImageTransformController extends AbstractController
         '4:5' => ['w' => 1080, 'h' => 1350, 'label' => '4:5'],
         '1:1' => ['w' => 1080, 'h' => 1080, 'label' => '1:1'],
         '16:9' => ['w' => 1920, 'h' => 1080, 'label' => '16:9'],
+        '2:1' => ['w' => 1600, 'h' => 800, 'label' => '2:1'],
         '1200x630' => ['w' => 1200, 'h' => 630, 'label' => '1200×630 (OG)'],
     ];
 
@@ -276,6 +277,7 @@ final class ImageTransformController extends AbstractController
         $suffix = match ($aspect) {
             '1200x630' => 'og_1200x630',
             '16:9' => '16x9',
+            '2:1' => '2x1',
             '4:5' => '4x5',
             '1:1' => '1x1',
             default => '9x16',

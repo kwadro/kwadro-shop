@@ -20,6 +20,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\CollectionField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -53,6 +54,66 @@ class HomepageSettingCrudController extends AbstractCrudController
             ->setTabId('general');
         yield AssociationField::new('site', $this->t('admin.homepage_setting.site'))->setRequired(true);
         yield AssociationField::new('locale', $this->t('admin.homepage_setting.locale'))->setRequired(true);
+        yield ChoiceField::new('template', $this->t('admin.homepage_setting.template'))
+            ->setChoices([
+                $this->t('admin.homepage_setting.template_1') => HomepageSetting::TEMPLATE_1,
+                $this->t('admin.homepage_setting.template_2') => HomepageSetting::TEMPLATE_2,
+                $this->t('admin.homepage_setting.template_3') => HomepageSetting::TEMPLATE_3,
+            ])
+            ->renderAsNativeWidget()
+            ->setHelp($this->t('admin.homepage_setting.template_help'));
+        yield ImageField::new('logoTemplate2', $this->t('admin.homepage_setting.logo_template_2'))
+            ->setBasePath('/uploads/logo')
+            ->setUploadDir('public/uploads/logo')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.logo_template_2_help'))
+            ->hideOnIndex();
+        yield ImageField::new('faviconTemplate2', $this->t('admin.homepage_setting.favicon_template_2'))
+            ->setBasePath('/uploads/images')
+            ->setUploadDir('public/uploads/images')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.favicon_template_2_help'))
+            ->hideOnIndex();
+        yield FormField::addFieldset($this->t('admin.homepage_setting.fieldset_featured_template_2'))
+            ->setHelp($this->t('admin.homepage_setting.fieldset_featured_template_2_help'))
+            ->collapsible()
+            ->hideOnIndex();
+        yield AssociationField::new('featuredProduct1', $this->t('admin.homepage_setting.featured_product_1'))
+            ->autocomplete()
+            ->setCrudController(ProductCrudController::class)
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_product_help'))
+            ->hideOnIndex();
+        yield AssociationField::new('featuredProduct2', $this->t('admin.homepage_setting.featured_product_2'))
+            ->autocomplete()
+            ->setCrudController(ProductCrudController::class)
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_product_help'))
+            ->hideOnIndex();
+        yield ImageField::new('featuredImage1', $this->t('admin.homepage_setting.featured_image_1'))
+            ->setBasePath('/uploads/images')
+            ->setUploadDir('public/uploads/images')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_image_help'))
+            ->hideOnIndex();
+        yield ImageField::new('featuredImage1Mobile', $this->t('admin.homepage_setting.featured_image_1_mobile'))
+            ->setBasePath('/uploads/images')
+            ->setUploadDir('public/uploads/images')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_image_mobile_help'))
+            ->hideOnIndex();
+        yield ImageField::new('featuredImage2', $this->t('admin.homepage_setting.featured_image_2'))
+            ->setBasePath('/uploads/images')
+            ->setUploadDir('public/uploads/images')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_image_help'))
+            ->hideOnIndex();
+        yield ImageField::new('featuredImage2Mobile', $this->t('admin.homepage_setting.featured_image_2_mobile'))
+            ->setBasePath('/uploads/images')
+            ->setUploadDir('public/uploads/images')
+            ->setRequired(false)
+            ->setHelp($this->t('admin.homepage_setting.featured_image_mobile_help'))
+            ->hideOnIndex();
 
         yield FormField::addTab($this->t('admin.homepage_setting.fieldset_promo_strip'), 'fa fa-bullhorn')
             ->setHelp($this->t('admin.homepage_setting.fieldset_promo_strip_help'))

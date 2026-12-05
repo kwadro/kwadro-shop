@@ -19,6 +19,7 @@ final class ImageEditorController extends AbstractController
     public const ASPECTS = [
         '9:16' => ['w' => 1080, 'h' => 1920, 'label' => '9:16'],
         '16:9' => ['w' => 1920, 'h' => 1080, 'label' => '16:9'],
+        '2:1' => ['w' => 1600, 'h' => 800, 'label' => '2:1'],
         '4:3' => ['w' => 1600, 'h' => 1200, 'label' => '4:3'],
         '1200x630' => ['w' => 1200, 'h' => 630, 'label' => '1200×630 (OG)'],
     ];

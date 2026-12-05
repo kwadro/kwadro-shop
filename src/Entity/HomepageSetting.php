@@ -18,6 +18,11 @@ class HomepageSetting
     public const SOURCE_LATEST = 'latest';
     public const SOURCE_MANUAL = 'manual';
 
+    public const TEMPLATE_1 = '1';
+    public const TEMPLATE_2 = '2';
+    public const TEMPLATE_3 = '3';
+    public const DEFAULT_TEMPLATE = self::TEMPLATE_1;
+
     /** Desktop: show slider when product count is greater than this value. Also used as "latest" fetch size. */
     public const DEFAULT_PRODUCTS_LIMIT = 5;
     public const DEFAULT_ARTICLES_LIMIT = 3;
@@ -43,6 +48,45 @@ class HomepageSetting
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     #[Assert\NotNull]
     private ?Locale $locale = null;
+
+    /** Visual layout preset for the storefront homepage. */
+    #[ORM\Column(length: 10, options: ['default' => self::DEFAULT_TEMPLATE])]
+    #[Assert\Choice(choices: [self::TEMPLATE_1, self::TEMPLATE_2, self::TEMPLATE_3])]
+    private string $template = self::DEFAULT_TEMPLATE;
+
+    /** Optional logo override used when template 2 is active (uploads/logo). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $logoTemplate2 = null;
+
+    /** Optional favicon override used when template 2 is active (uploads/images). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $faviconTemplate2 = null;
+
+    /** Template 2 featured band: first product (homepage only). */
+    #[ORM\ManyToOne(targetEntity: Product::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Product $featuredProduct1 = null;
+
+    /** Template 2 featured band: second product (homepage only). */
+    #[ORM\ManyToOne(targetEntity: Product::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Product $featuredProduct2 = null;
+
+    /** Optional custom image for featured product 1 (uploads/images), homepage desktop. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $featuredImage1 = null;
+
+    /** Optional custom image for featured product 1 on mobile (uploads/images). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $featuredImage1Mobile = null;
+
+    /** Optional custom image for featured product 2 (uploads/images), homepage desktop. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $featuredImage2 = null;
+
+    /** Optional custom image for featured product 2 on mobile (uploads/images). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $featuredImage2Mobile = null;
 
     #[ORM\Column(options: ['default' => true])]
     private bool $heroEnabled = true;
@@ -280,6 +324,136 @@ class HomepageSetting
         $this->locale = $locale;
 
         return $this;
+    }
+
+    public function getTemplate(): string
+    {
+        return $this->template;
+    }
+
+    public function setTemplate(?string $template): static
+    {
+        $this->template = self::normalizeTemplate($template);
+
+        return $this;
+    }
+
+    public function getLogoTemplate2(): ?string
+    {
+        return $this->logoTemplate2;
+    }
+
+    public function setLogoTemplate2(?string $logoTemplate2): static
+    {
+        $this->logoTemplate2 = self::normalizeText($logoTemplate2);
+
+        return $this;
+    }
+
+    public function getFaviconTemplate2(): ?string
+    {
+        return $this->faviconTemplate2;
+    }
+
+    public function setFaviconTemplate2(?string $faviconTemplate2): static
+    {
+        $this->faviconTemplate2 = self::normalizeText($faviconTemplate2);
+
+        return $this;
+    }
+
+    public function getFeaturedProduct1(): ?Product
+    {
+        return $this->featuredProduct1;
+    }
+
+    public function setFeaturedProduct1(?Product $featuredProduct1): static
+    {
+        $this->featuredProduct1 = $featuredProduct1;
+
+        return $this;
+    }
+
+    public function getFeaturedProduct2(): ?Product
+    {
+        return $this->featuredProduct2;
+    }
+
+    public function setFeaturedProduct2(?Product $featuredProduct2): static
+    {
+        $this->featuredProduct2 = $featuredProduct2;
+
+        return $this;
+    }
+
+    public function getFeaturedImage1(): ?string
+    {
+        return $this->featuredImage1;
+    }
+
+    public function setFeaturedImage1(?string $featuredImage1): static
+    {
+        $this->featuredImage1 = self::normalizeText($featuredImage1);
+
+        return $this;
+    }
+
+    public function getFeaturedImage1Mobile(): ?string
+    {
+        return $this->featuredImage1Mobile;
+    }
+
+    public function setFeaturedImage1Mobile(?string $featuredImage1Mobile): static
+    {
+        $this->featuredImage1Mobile = self::normalizeText($featuredImage1Mobile);
+
+        return $this;
+    }
+
+    public function getFeaturedImage2(): ?string
+    {
+        return $this->featuredImage2;
+    }
+
+    public function setFeaturedImage2(?string $featuredImage2): static
+    {
+        $this->featuredImage2 = self::normalizeText($featuredImage2);
+
+        return $this;
+    }
+
+    public function getFeaturedImage2Mobile(): ?string
+    {
+        return $this->featuredImage2Mobile;
+    }
+
+    public function setFeaturedImage2Mobile(?string $featuredImage2Mobile): static
+    {
+        $this->featuredImage2Mobile = self::normalizeText($featuredImage2Mobile);
+
+        return $this;
+    }
+
+    /**
+     * Ordered featured product ids for template 2 (duplicates collapsed).
+     *
+     * @return list<int>
+     */
+    public function getFeaturedProductIds(): array
+    {
+        $ids = [];
+        foreach ([$this->featuredProduct1, $this->featuredProduct2] as $product) {
+            if (!$product instanceof Product) {
+                continue;
+            }
+            $id = $product->getId();
+            if ($id === null || \in_array($id, $ids, true)) {
+                continue;
+            }
+            $ids[] = $id;
+        }
+
+        return $ids;
     }
 
     public function isHeroEnabled(): bool
@@ -1012,6 +1186,20 @@ class HomepageSetting
     private static function normalizeSource(?string $source): string
     {
         return $source === self::SOURCE_MANUAL ? self::SOURCE_MANUAL : self::SOURCE_LATEST;
+    }
+
+    private static function normalizeTemplate(?string $template): string
+    {
+        return match ($template) {
+            self::TEMPLATE_2 => self::TEMPLATE_2,
+            self::TEMPLATE_3 => self::TEMPLATE_3,
+            default => self::TEMPLATE_1,
+        };
+    }
+
+    public static function isDealsTemplate(?string $template): bool
+    {
+        return $template === self::TEMPLATE_2 || $template === self::TEMPLATE_3;
     }
 
     private static function normalizeSliderInterval(?int $intervalMs): int

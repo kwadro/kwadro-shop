@@ -27,6 +27,9 @@ final class ProductDescriptionFormatter
 
     private const BULLET_PATTERN = '/[•●▪◦‣⁃∙]/u';
 
+    /** Measurement units that must stay attached to the preceding number. */
+    private const UNIT_TOKEN = '(?:Вт|кВт|мВт|ВА|л|мл|кг|г|мг|т|см|мм|м|км|Гц|кГц|МГц|В|А|мА|бар|Па|кПа|об\/хв|шт\.?|°C|℃)';
+
     /** @var array<string, string> */
     private array $cache = [];
 
@@ -116,10 +119,39 @@ final class ProductDescriptionFormatter
     {
         $joined = [];
         foreach ($lines as $line) {
-            if ($joined !== [] && preg_match('/^\p{Ll}/u', $line)) {
-                $joined[\count($joined) - 1] .= ' ' . $line;
-                continue;
+            // "Розміри" after Характеристики should be a labeled row, not a bare heading.
+            if (preg_match('/^Розміри$/u', $line) === 1) {
+                $line = 'Розміри:';
             }
+
+            if ($joined !== []) {
+                $prev = $joined[\count($joined) - 1];
+
+                if (preg_match('/^\p{Ll}/u', $line) === 1) {
+                    $joined[\count($joined) - 1] .= ' ' . $line;
+                    continue;
+                }
+
+                // "1200" + "Вт" (unit broken onto the next line).
+                if (
+                    preg_match('/\d\s*$/u', $prev) === 1
+                    && preg_match('/^' . self::UNIT_TOKEN . '$/u', $line) === 1
+                ) {
+                    $joined[\count($joined) - 1] .= ' ' . $line;
+                    continue;
+                }
+
+                // "Розміри:" + value on the next line.
+                if (
+                    preg_match('/^Розміри?\s*:$/u', $prev) === 1
+                    && preg_match(self::BARE_HEADING_PATTERN, $line) !== 1
+                    && !str_ends_with($line, ':')
+                ) {
+                    $joined[\count($joined) - 1] .= ' ' . $line;
+                    continue;
+                }
+            }
+
             $joined[] = $line;
         }
 
@@ -148,8 +180,8 @@ final class ProductDescriptionFormatter
             for ($i = 0, $count = \count($parts); $i < $count; ++$i) {
                 $part = $parts[$i];
 
-                // "Розміри: 22×15×20 см; Матеріал: ..." is a key-value list, not a section.
-                if (preg_match('/^Розміри?\s*:$/u', $part) && isset($parts[$i + 1]) && str_contains($parts[$i + 1], ';')) {
+                // "Розміри: …" stays a characteristic row (with or without ";"), not a section.
+                if (preg_match('/^Розміри?\s*:$/u', $part) === 1 && isset($parts[$i + 1])) {
                     $result[] = $part . ' ' . $parts[++$i];
                     continue;
                 }
@@ -213,7 +245,7 @@ final class ProductDescriptionFormatter
         if (\count($bullets) > 1 || preg_match(self::BULLET_PATTERN, $text)) {
             $hadMarkers = true;
 
-            return $bullets;
+            return $this->mergeUnitFragments($bullets);
         }
 
         $hadMarkers = false;
@@ -225,8 +257,12 @@ final class ProductDescriptionFormatter
             }
 
             // Items glued without punctuation: "... котону Добре поглинає вологу ...", "... 40°C Не ...".
+            // Do not split a number from its unit ("1200 Вт").
             if (!preg_match('/[.!?]$/u', $sentence)) {
-                $parts = preg_split('/(?<=[\p{Ll}\d)%])\s+(?=\p{Lu}\p{Ll})|(?<=°C)\s+(?=\p{Lu})/u', $sentence) ?: [$sentence];
+                $parts = preg_split(
+                    '/(?<=[\p{Ll}\d)%])\s+(?!' . self::UNIT_TOKEN . '\b)(?=\p{Lu}\p{Ll})|(?<=°C)\s+(?=\p{Lu})/u',
+                    $sentence,
+                ) ?: [$sentence];
                 foreach ($parts as $part) {
                     if (trim($part) !== '') {
                         $items[] = trim($part);
@@ -238,7 +274,32 @@ final class ProductDescriptionFormatter
             $items[] = $sentence;
         }
 
-        return $items;
+        return $this->mergeUnitFragments($items);
+    }
+
+    /**
+     * Reattach orphaned unit tokens ("Вт") to the previous numeric value.
+     *
+     * @param list<string> $items
+     *
+     * @return list<string>
+     */
+    private function mergeUnitFragments(array $items): array
+    {
+        $merged = [];
+        foreach ($items as $item) {
+            if (
+                $merged !== []
+                && preg_match('/^' . self::UNIT_TOKEN . '$/u', $item) === 1
+                && preg_match('/\d\s*$/u', $merged[\count($merged) - 1]) === 1
+            ) {
+                $merged[\count($merged) - 1] .= ' ' . $item;
+                continue;
+            }
+            $merged[] = $item;
+        }
+
+        return $merged;
     }
 
     /** @return list<string> */

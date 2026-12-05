@@ -2,6 +2,12 @@
 
 {% set block_search_engines = true %}
 
+{% block shop_category_nav %}
+    {% if home_template() not in ['2', '3'] %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
 {% block title %}{{ 'shop.checkout.title'|trans }}{% endblock %}
 
 {% block main %}

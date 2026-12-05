@@ -5,7 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ 'auth.login_title'|trans }}{% endblock %} — {{ 'shop.brand'|trans }}</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%234caf3a'>K</text></svg>">
+    {% set faviconFile = shop_favicon()|default(setting.header.favicon|default(null)) %}
+    {% if faviconFile %}
+        <link rel="icon" type="image/x-icon" href="{{ absolute_url(asset('uploads/images/' ~ faviconFile)) }}"/>
+    {% else %}
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%234caf3a'>K</text></svg>">
+    {% endif %}
     <link rel="preload" href="{{ asset('fonts/e-ukraine/e-Ukraine-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/shop.css') }}">
     {% block stylesheets %}{% endblock %}
@@ -14,7 +19,7 @@
     {% include 'shop/partials/_meta_pixel.html.twig' with { setting: setting } only %}
 
 </head>
-<body class="shop-body shop-body--auth">
+<body class="shop-body shop-body--auth shop-body--template-{{ home_template() }}">
     <script>if (window.opener) { window.opener = null; }</script>
     {% include 'shop/partials/_gtm.html.twig' with { placement: 'body', setting: setting } only %}
     {% block shop_banner %}

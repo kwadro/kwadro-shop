@@ -1,0 +1,101 @@
+{% set setting = site_settings() %}
+{% set gallery = product.gallery|default([]) %}
+{% set image = gallery|length > 0 ? gallery[0] : {
+    full: asset('uploads/logo/' ~ (shop_logo()|default(setting.header.logo|default('favicon.png')))),
+    alt: product.name
+} %}
+{% set customImage = customImage|default(null) %}
+{% set customImageMobile = customImageMobile|default(null) %}
+{% set hasCustomImage = customImage or customImageMobile %}
+{% set productUrl = path('shop_product', {_locale: app.request.locale, slug: product.slug}) %}
+{% set variant = variant|default('grid') %}
+{% set discount = product.discountPercent|default(null) %}
+{% set comparePrice = product.oldPrice|default(product.rrp|default(null)) %}
+{% set label = label|default(null) %}
+{% set linkedCategories = product.categories|default([]) %}
+
+<article class="shop-home-deal shop-home-deal--{{ variant }}{% if hasCustomImage %} shop-home-deal--custom-image{% endif %}">
+    {% if label %}
+        <p class="shop-home-deal__label">{{ label }}</p>
+    {% endif %}
+
+    <figure class="shop-home-deal__media">
+        <a class="shop-home-deal__media-link" href="{{ productUrl }}" tabindex="-1" aria-hidden="true">
+            {% if hasCustomImage %}
+                {% set desktopCustomSrc = asset('uploads/images/' ~ (customImage|default(customImageMobile))) %}
+                {% set mobileCustomSrc = asset('uploads/images/' ~ (customImageMobile|default(customImage))) %}
+                <picture>
+                    <source media="(max-width: 700px)" srcset="{{ mobileCustomSrc }}">
+                    <source media="(min-width: 701px)" srcset="{{ desktopCustomSrc }}">
+                    <img
+                        src="{{ desktopCustomSrc }}"
+                        alt="{{ product.name }}"
+                        loading="{{ loading|default('lazy') }}"
+                        decoding="async"
+                    >
+                </picture>
+            {% else %}
+                <picture>
+                    <source
+                        media="(max-width: 700px)"
+                        srcset="{{ (image.full|product_image(product.supplier.slug|default(null)))|imagine_filter('product_thumbnail') }}"
+                    >
+                    <img
+                        src="{{ image.full|product_image(product.supplier.slug|default(null)) }}"
+                        alt="{{ image.alt|default(product.name) }}"
+                        loading="{{ loading|default('lazy') }}"
+                        decoding="async"
+                    >
+                </picture>
+            {% endif %}
+        </a>
+        {% if discount %}
+            <span class="shop-home-deal__discount">-{{ discount }}%</span>
+        {% endif %}
+        <span class="shop-home-deal__overlay">{{ 'shop.add_to_cart'|trans }}</span>
+    </figure>
+
+    <div class="shop-home-deal__body">
+        <h3 class="shop-home-deal__title">
+            <a href="{{ productUrl }}">{{ product.name }}</a>
+        </h3>
+
+        {% if linkedCategories is not empty %}
+            <p class="shop-home-deal__meta">
+                {% for category in linkedCategories %}
+                    {% if not loop.first %}<span class="shop-home-deal__meta-sep" aria-hidden="true"></span>{% endif %}
+                    <a href="{{ path('shop_category', {_locale: app.request.locale, slug: category.slug}) }}">{{ category.name }}</a>
+                {% endfor %}
+            </p>
+        {% elseif product.category|default('') %}
+            <p class="shop-home-deal__meta">{{ product.category }}</p>
+        {% endif %}
+
+        <div class="shop-home-deal__buy-row">
+            <div class="shop-home-deal__pricing">
+                {% if product.hasPrice %}
+                    <div class="shop-home-deal__price">
+                        <strong>{{ product.price|number_format(2, ',', ' ') }} ₴</strong>
+                    </div>
+                    {% if comparePrice %}
+                        <div class="shop-home-deal__old">
+                            <span class="shop-home-deal__old-label">{{ 'shop.home.deal_price_instead'|trans }}</span>
+                            <span>{{ comparePrice|number_format(2, ',', ' ') }} ₴</span>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="shop-home-deal__price">
+                        <strong>{{ 'shop.product.no_price'|trans }}</strong>
+                    </div>
+                {% endif %}
+                {% if discount %}
+                    <span class="shop-home-deal__badge">-{{ discount }}%</span>
+                {% endif %}
+            </div>
+
+            {% if product.inStock and product.hasPrice %}
+                <a class="shop-home-deal__cta" href="{{ productUrl }}">{{ 'shop.add_to_cart'|trans }}</a>
+            {% endif %}
+        </div>
+    </div>
+</article>

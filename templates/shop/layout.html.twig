@@ -27,14 +27,15 @@
         <link rel="canonical" href="{% block canonical_url %}{{ absolute_url(path('shop_home')) }}{% endblock %}"/>
         {% block structured_data %}{% endblock %}
     {% endif %}
-    <link rel="icon" type="image/x-icon" href="{{ absolute_url(asset('uploads/images/' ~ setting.header.favicon)) }}"/>
+    {% set faviconFile = shop_favicon()|default(setting.header.favicon) %}
+    <link rel="icon" type="image/x-icon" href="{{ absolute_url(asset('uploads/images/' ~ faviconFile)) }}"/>
     <link rel="preload" href="{{ asset('fonts/e-ukraine/e-Ukraine-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/shop.css') }}">
     {% block stylesheets %}{% endblock %}
     {% include 'shop/partials/_gtm.html.twig' with { placement: 'head', setting: setting } only %}
     {% include 'shop/partials/_meta_pixel.html.twig' with { setting: setting } only %}
 </head>
-<body class="shop-body{% block body_class %}{% endblock %}">
+<body class="shop-body shop-body--template-{{ home_template() }}{% block body_class %}{% endblock %}">
     {# Drop any leftover opener reference so bfcache is not blocked by RelatedActiveContentsExist. #}
     <script>if (window.opener) { window.opener = null; }</script>
     {% include 'shop/partials/_gtm.html.twig' with { placement: 'body', setting: setting } only %}
@@ -42,7 +43,9 @@
         {% include 'shop/partials/_promo_strip.html.twig' %}
     {% endblock %}
     {% include 'shop/partials/_header.html.twig' %}
-    {% include 'shop/partials/_category_nav.html.twig' %}
+    {% block shop_category_nav %}
+        {% include 'shop/partials/_category_nav.html.twig' %}
+    {% endblock %}
 
     <div class="shop-layout">
         <div class="shop-layout__inner">

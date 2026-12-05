@@ -454,6 +454,26 @@ admin.shop_mega_menu.item_category_placeholder: Choose a category
 admin.homepage_setting.fieldset_general: Site and language
 admin.homepage_setting.site: Site
 admin.homepage_setting.locale: Language
+admin.homepage_setting.template: Homepage template
+admin.homepage_setting.template_1: Template 1 (current)
+admin.homepage_setting.template_2: Template 2 (deals, pink)
+admin.homepage_setting.template_3: Template 3 (deals, green)
+admin.homepage_setting.template_help: Visual layout for the homepage. Template 1 is the current design. Templates 2 and 3 use the same deals-storefront layout; template 2 is pink, template 3 is green. Logo/favicon overrides for template 2 apply only when template 2 is selected.
+admin.homepage_setting.logo_template_2: Logo (template 2)
+admin.homepage_setting.logo_template_2_help: Shown in the header when template 2 is selected. Leave empty to keep the regular header logo.
+admin.homepage_setting.fieldset_featured_template_2: Featured deals (templates 2 & 3)
+admin.homepage_setting.fieldset_featured_template_2_help: Two products shown in the top band on the homepage when template 2 or 3 is active. Optional custom images are used only on the homepage and may have any proportions.
+admin.homepage_setting.featured_product_1: Featured product 1
+admin.homepage_setting.featured_product_2: Featured product 2
+admin.homepage_setting.featured_product_help: Used for the homepage featured band on templates 2 and 3. Leave empty to fall back to the first products from the products block.
+admin.homepage_setting.featured_image_1: Custom image for product 1 (desktop)
+admin.homepage_setting.featured_image_2: Custom image for product 2 (desktop)
+admin.homepage_setting.featured_image_help: Optional homepage-only desktop image for the featured band. Different aspect ratios are fine; the product gallery image is used when empty.
+admin.homepage_setting.featured_image_1_mobile: Custom image for product 1 (mobile)
+admin.homepage_setting.featured_image_2_mobile: Custom image for product 2 (mobile)
+admin.homepage_setting.featured_image_mobile_help: Optional homepage-only mobile image. Leave empty to reuse the desktop custom image (or the product gallery image).
+admin.homepage_setting.favicon_template_2: Favicon (template 2)
+admin.homepage_setting.favicon_template_2_help: Shown in the browser tab when template 2 is selected. Leave empty to keep the regular header favicon.
 admin.homepage_setting.fieldset_promo_strip: Promo strip
 admin.homepage_setting.fieldset_promo_strip_help: Top sitewide banner with rotating HTML messages. Shown on all storefront pages when the block is enabled and at least one item is active.
 admin.homepage_setting.promo_strip_dismissible: Allow closing
@@ -1551,6 +1571,13 @@ shop.home.category_products: '%count% products'
 shop.home.category_subcategories: '%count% subcategories'
 shop.home.products_title: New offers
 shop.home.products_lead: Fresh in-stock products — buy online with delivery across Ukraine.
+shop.home.featured_deals: Top deals
+shop.home.featured_label_experience: Top deal
+shop.home.featured_label_flash: Flash deal
+shop.home.see_deal: See the deal
+shop.home.see_category: View category
+shop.home.deal_price_from: From
+shop.home.deal_price_instead: instead of
 shop.home.products_prev: Previous products
 shop.home.products_next: Next products
 shop.home.blog_top_title: Before buying
