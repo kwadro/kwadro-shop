@@ -20,7 +20,7 @@
     {% endif %}
 
     <figure class="shop-home-deal__media">
-        <a class="shop-home-deal__media-link" href="{{ productUrl }}" tabindex="-1" aria-hidden="true">
+        <a class="shop-home-deal__media-link" href="{{ productUrl }}{{ ad_prefix|default('') }}" tabindex="-1" aria-hidden="true">
             {% if hasCustomImage %}
                 {% set desktopCustomSrc = asset('uploads/images/' ~ (customImage|default(customImageMobile))) %}
                 {% set mobileCustomSrc = asset('uploads/images/' ~ (customImageMobile|default(customImage))) %}
@@ -56,8 +56,8 @@
     </figure>
 
     <div class="shop-home-deal__body">
-        <h3 class="shop-home-deal__title">
-            <a href="{{ productUrl }}">{{ product.name }}</a>
+        <h3 class="shop-home-deal__title 7777">
+            <a href="{{ productUrl }}{{ ad_prefix|default('') }}">{{ product.name }}</a>
         </h3>
 
         {% if linkedCategories is not empty %}
@@ -94,7 +94,7 @@
             </div>
 
             {% if product.inStock and product.hasPrice %}
-                <a class="shop-home-deal__cta" href="{{ productUrl }}">{{ 'shop.add_to_cart'|trans }}</a>
+                <a class="shop-home-deal__cta" href="{{ productUrl }}{{ ad_prefix|default('') }}">{{ 'shop.add_to_cart'|trans }}</a>
             {% endif %}
         </div>
     </div>

@@ -3,17 +3,14 @@
 namespace App\Repository;
 
 use App\Entity\RequestList;
-use App\Service\Request\BotUserAgentClassifier;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<RequestList> */
 class RequestListRepository extends ServiceEntityRepository
 {
-    public function __construct(
-        ManagerRegistry $registry,
-        private readonly BotUserAgentClassifier $botUserAgentClassifier,
-    ) {
+    public function __construct(ManagerRegistry $registry)
+    {
         parent::__construct($registry, RequestList::class);
     }
 
@@ -108,16 +105,10 @@ class RequestListRepository extends ServiceEntityRepository
         $toStr = $to->format('Y-m-d H:i:s');
 
         $conn = $this->getEntityManager()->getConnection();
-        $botCase = $this->buildBotCaseSql('r.user_agent');
-        $sql = <<<SQL
+        $sql = <<<'SQL'
             SELECT DATE(r.created_at) AS day_date,
                    COUNT(r.id) AS requests,
-                   SUM(
-                       CASE
-                           WHEN {$botCase} THEN 1
-                           ELSE 0
-                       END
-                   ) AS google_bot_requests,
+                   SUM(CASE WHEN r.is_bot = 1 THEN 1 ELSE 0 END) AS google_bot_requests,
                    COUNT(DISTINCT CASE
                        WHEN r.ip IS NOT NULL AND r.ip <> '' THEN r.ip
                    END) AS unique_ips
@@ -131,7 +122,6 @@ class RequestListRepository extends ServiceEntityRepository
         $raw = $conn->fetchAllAssociative($sql, [
             'from' => $fromStr,
             'to' => $toStr,
-            ...$this->botPatternParameters(),
         ]);
 
         $newIpsSql = <<<'SQL'
@@ -276,23 +266,19 @@ class RequestListRepository extends ServiceEntityRepository
         \DateTimeImmutable $to,
     ): array {
         $conn = $this->getEntityManager()->getConnection();
-        $botCase = $this->buildBotCaseSql('r.user_agent');
-        $humanCase = sprintf('NOT (%s)', $botCase);
         $fromStr = $from->format('Y-m-d H:i:s');
         $toStr = $to->format('Y-m-d H:i:s');
 
-        $sql = <<<SQL
+        $sql = <<<'SQL'
             SELECT DATE(r.created_at) AS bucket,
-                   SUM(CASE WHEN {$humanCase} THEN 1 ELSE 0 END) AS human_requests,
+                   COUNT(r.id) AS human_requests,
                    COUNT(DISTINCT CASE
-                       WHEN {$humanCase}
-                            AND r.ip IS NOT NULL
-                            AND r.ip <> ''
-                       THEN r.ip
+                       WHEN r.ip IS NOT NULL AND r.ip <> '' THEN r.ip
                    END) AS human_unique_ips
             FROM shop_request_list r
             WHERE r.created_at >= :from
               AND r.created_at < :to
+              AND r.is_bot = 0
             GROUP BY DATE(r.created_at)
             ORDER BY bucket ASC
         SQL;
@@ -300,7 +286,6 @@ class RequestListRepository extends ServiceEntityRepository
         $raw = $conn->fetchAllAssociative($sql, [
             'from' => $fromStr,
             'to' => $toStr,
-            ...$this->botPatternParameters(),
         ]);
 
         $byBucket = [];
@@ -342,23 +327,19 @@ class RequestListRepository extends ServiceEntityRepository
     private function buildHourlyNonBotSeries(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         $conn = $this->getEntityManager()->getConnection();
-        $botCase = $this->buildBotCaseSql('r.user_agent');
-        $humanCase = sprintf('NOT (%s)', $botCase);
         $fromStr = $from->format('Y-m-d H:i:s');
         $toStr = $to->format('Y-m-d H:i:s');
 
-        $sql = <<<SQL
+        $sql = <<<'SQL'
             SELECT HOUR(r.created_at) AS bucket,
-                   SUM(CASE WHEN {$humanCase} THEN 1 ELSE 0 END) AS human_requests,
+                   COUNT(r.id) AS human_requests,
                    COUNT(DISTINCT CASE
-                       WHEN {$humanCase}
-                            AND r.ip IS NOT NULL
-                            AND r.ip <> ''
-                       THEN r.ip
+                       WHEN r.ip IS NOT NULL AND r.ip <> '' THEN r.ip
                    END) AS human_unique_ips
             FROM shop_request_list r
             WHERE r.created_at >= :from
               AND r.created_at < :to
+              AND r.is_bot = 0
             GROUP BY HOUR(r.created_at)
             ORDER BY bucket ASC
         SQL;
@@ -366,7 +347,6 @@ class RequestListRepository extends ServiceEntityRepository
         $raw = $conn->fetchAllAssociative($sql, [
             'from' => $fromStr,
             'to' => $toStr,
-            ...$this->botPatternParameters(),
         ]);
 
         $byHour = [];
@@ -396,28 +376,5 @@ class RequestListRepository extends ServiceEntityRepository
             'requests' => $requests,
             'uniqueIps' => $uniqueIps,
         ];
-    }
-
-    private function buildBotCaseSql(string $columnSql): string
-    {
-        $parts = [];
-        foreach (array_keys($this->botPatternParameters()) as $i => $param) {
-            $parts[] = sprintf('LOWER(COALESCE(%s, \'\')) LIKE :%s', $columnSql, $param);
-        }
-
-        return $parts === [] ? '0 = 1' : implode(' OR ', $parts);
-    }
-
-    /**
-     * @return array
-     */
-    private function botPatternParameters(): array
-    {
-        $params = [];
-        foreach ($this->botUserAgentClassifier->sqlLikePatterns() as $i => $pattern) {
-            $params['botPattern'.$i] = $pattern;
-        }
-
-        return $params;
     }
 }

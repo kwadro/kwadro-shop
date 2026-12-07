@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'shop_request_list')]
 #[ORM\Index(name: 'idx_request_list_created', columns: ['created_at'])]
 #[ORM\Index(name: 'idx_request_list_ip_created', columns: ['ip', 'created_at'])]
+#[ORM\Index(name: 'idx_request_list_is_bot_created', columns: ['is_bot', 'created_at'])]
 class RequestList
 {
     #[ORM\Id]
@@ -29,6 +30,10 @@ class RequestList
 
     #[ORM\Column(length: 512, nullable: true)]
     private ?string $userAgent = null;
+
+    /** Cached bot classification from User-Agent (filled on write / backfill). */
+    #[ORM\Column(name: 'is_bot', options: ['default' => false])]
+    private bool $isBot = false;
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
@@ -102,6 +107,18 @@ class RequestList
 
         $normalized = $this->truncate($userAgent, 512);
         $this->userAgent = $normalized !== '' ? $normalized : null;
+
+        return $this;
+    }
+
+    public function isBot(): bool
+    {
+        return $this->isBot;
+    }
+
+    public function setIsBot(bool $isBot): static
+    {
+        $this->isBot = $isBot;
 
         return $this;
     }

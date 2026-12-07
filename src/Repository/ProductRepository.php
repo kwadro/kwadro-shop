@@ -954,16 +954,12 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * In-stock enabled products that belong to at least one category marked publish_to_feed.
-     *
-     * Two-step load: DISTINCT + fetch-joining several collections leaves typed
-     * associations (e.g. Product::$offers) uninitialized in Doctrine.
-     *
-     * @return list<Product>
-     */
-    /**
      * Yields feed products in batches and clears the entity manager between chunks
      * so large catalogs stay within PHP memory limits.
+     *
+     * Hydration is split: products → categories (+ parents) → offers.
+     * Fetch-joining categories and offers together caused a cartesian product
+     * and duplicated large columns (description/gallery) for every category row.
      *
      * @return \Generator<int, Product>
      */
@@ -992,15 +988,39 @@ class ProductRepository extends ServiceEntityRepository
         foreach (array_chunk($ids, $batchSize) as $chunk) {
             /** @var list<Product> $products */
             $products = $this->createQueryBuilder('p')
-                ->addSelect('c', 'o', 's')
+                ->andWhere('p.id IN (:ids)')
+                ->setParameter('ids', $chunk)
+                ->orderBy('p.id', 'ASC')
+                ->getQuery()
+                ->getResult();
+
+            if ($products === []) {
+                continue;
+            }
+
+            // Initialize categories without joining offers (avoids row explosion).
+            $this->createQueryBuilder('p')
+                ->select('partial p.{id}')
+                ->addSelect('c', 'c1', 'c2', 'c3', 'c4')
                 ->innerJoin('p.categories', 'c')
-                ->leftJoin('p.offers', 'o')
-                ->leftJoin('o.supplier', 's')
+                ->leftJoin('c.parent', 'c1')
+                ->leftJoin('c1.parent', 'c2')
+                ->leftJoin('c2.parent', 'c3')
+                ->leftJoin('c3.parent', 'c4')
                 ->andWhere('p.id IN (:ids)')
                 ->andWhere('c.enabled = true')
                 ->andWhere('c.publish_to_feed = true')
                 ->setParameter('ids', $chunk)
-                ->orderBy('p.id', 'ASC')
+                ->getQuery()
+                ->getResult();
+
+            // Initialize offers in a separate query (supplier unused by feed builders).
+            $this->createQueryBuilder('p')
+                ->select('partial p.{id}')
+                ->addSelect('o')
+                ->leftJoin('p.offers', 'o')
+                ->andWhere('p.id IN (:ids)')
+                ->setParameter('ids', $chunk)
                 ->getQuery()
                 ->getResult();
 

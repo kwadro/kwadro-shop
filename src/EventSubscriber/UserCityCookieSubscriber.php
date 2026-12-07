@@ -8,6 +8,7 @@ use App\Repository\RequestListRepository;
 use App\Repository\SiteRepository;
 use App\Service\Admin\AdminShopNotifyRecorder;
 use App\Service\GeoIp\UserCityService;
+use App\Service\Request\BotUserAgentClassifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -31,6 +32,7 @@ class UserCityCookieSubscriber implements EventSubscriberInterface
         private readonly SiteRepository $siteRepository,
         private readonly RequestListRepository $requestListRepository,
         private readonly AdminShopNotifyRecorder $shopNotifyRecorder,
+        private readonly BotUserAgentClassifier $botUserAgentClassifier,
     ) {
     }
 
@@ -108,10 +110,12 @@ class UserCityCookieSubscriber implements EventSubscriberInterface
 
         $pathAfterRedirect = $this->resolvePathAfterRedirect($response);
 
+        $userAgent = $request->headers->get('User-Agent');
         $entry = (new RequestList())
             ->setIp($ip !== '' ? $ip : null)
             ->setPath($path)
-            ->setUserAgent($request->headers->get('User-Agent'))
+            ->setUserAgent($userAgent)
+            ->setIsBot($this->botUserAgentClassifier->isLikelyBot($userAgent))
             ->setPathAfterRedirect($pathAfterRedirect);
 
         $this->em->persist($entry);
