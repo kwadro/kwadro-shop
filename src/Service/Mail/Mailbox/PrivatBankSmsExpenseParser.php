@@ -12,6 +12,67 @@ namespace App\Service\Mail\Mailbox;
  */
 final class PrivatBankSmsExpenseParser
 {
+    public  function parseBankTransaction(string $text): array
+    {
+        $result = [
+            'sign' => '+',
+            'amount' => 0.0,
+            'credit_balance' => 0.0,
+            'credit_limit' => 0.0,
+        ];
+
+        $text = trim($text);
+
+        // Extract transaction amount and sign
+        if (preg_match('/^([+-])?\s*([\d\s]+(?:[.,]\d{1,2})?)\s*₴/u', $text, $matches)) {
+            $result['sign'] = $matches[1] ?: '+';
+            $result['amount'] = (float) str_replace(
+                [',', ' '],
+                ['.', ''],
+                $matches[2]
+            );
+
+            $text = substr($text, strlen($matches[0]));
+        }
+        $result['signed_amount'] =(string)($result['sign'] === '-' ? -$result['amount'] : $result['amount']);
+        $result['amount'] = (string)($result['amount']);
+        // Extract balance
+        if (preg_match('/Бал\.\s*([\d\s]+(?:[.,]\d{1,2})?)\s*₴/u', $text, $matches)) {
+            $result['credit_balance'] = (float) str_replace(
+                [',', ' '],
+                ['.', ''],
+                $matches[1]
+            );
+        }
+
+        // Extract credit limit
+        if (preg_match('/Кред\.\s*ліміт\s*([\d\s]+(?:[.,]\d{1,2})?)\s*₴/ui', $text, $matches)) {
+            $result['credit_limit'] = (float) str_replace(
+                [',', ' '],
+                ['.', ''],
+                $matches[1]
+            );
+
+        }
+        $result['balance'] = (string)($result['credit_balance'] - $result['credit_limit']);
+
+        // Remove balance and credit limit from description
+        // Remove balance and credit limit from description
+        $description = preg_replace('/Бал\..*$/imu', '', $text);
+        $description = preg_replace('/Кред\.\s*ліміт.*$/imu', '', $description);
+
+        // Replace line breaks with spaces
+        $description = preg_replace('/\R+/u', ' ', $description);
+
+        // Normalize spaces
+        $description = preg_replace('/\s+/u', ' ', $description);
+        $result['description'] = trim($description);
+
+        return $result;
+    }
+
+
+
     /**
      * @return array{amount: string, description: string, sign: string, signed_amount: float, balance: ?string}|null
      */
@@ -108,25 +169,16 @@ final class PrivatBankSmsExpenseParser
         return number_format($value, 2, '.', '');
     }
 
-    public function extractContent(?string $bodyText, ?string $bodyHtml, ?string $bodyPreview, string $subject = ''): string
+    public function extractContent( ?string $bodyHtml): string
     {
-        foreach ([$bodyText, $bodyPreview, $subject] as $candidate) {
-            $normalized = $this->normalize($candidate);
-            if ($normalized !== '') {
-                return $normalized;
-            }
-        }
-
         if ($bodyHtml !== null && trim($bodyHtml) !== '') {
             $fromHtml = html_entity_decode(strip_tags($bodyHtml), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
             return $this->normalize($fromHtml);
         }
-
         return '';
     }
 
-    private function normalize(?string $content): string
+    public function normalize(?string $content): string
     {
         if ($content === null) {
             return '';
@@ -135,8 +187,8 @@ final class PrivatBankSmsExpenseParser
         $text = str_replace(["\r\n", "\r"], "\n", $content);
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = preg_replace('/[ \t]+/u', ' ', $text) ?? $text;
-        $text = preg_replace("/\n{2,}/u", "\n", $text) ?? $text;
-
+        $text = preg_replace('/^\h*\R/mu', '', $text) ?? $text;
+        $text = preg_replace('/Хочете отримувати.*$/us', '', $text) ?? $text;
         return trim($text);
     }
 }

@@ -60,6 +60,7 @@ final class MailboxSendToFinanceCommand extends Command
             }
 
             $mailbox = $this->resolveMailbox((string) $accountOpt);
+
             if (!$mailbox instanceof MailboxAccount) {
                 $io->error(sprintf('Mailbox account "%s" was not found.', (string) $accountOpt));
 

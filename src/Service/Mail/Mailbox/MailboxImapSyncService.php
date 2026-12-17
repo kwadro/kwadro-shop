@@ -141,7 +141,7 @@ final class MailboxImapSyncService
                 $this->financeForwarder->processImported($importedMessages);
             }
 
-            return ['imported' => $imported, 'updated' => $updated, 'error' => null];
+            return ['imported' => $imported, 'updated' => $updated, 'error' => null,'password'=>$password];
         } catch (\Throwable $e) {
             $error = $e->getMessage();
             $account->setLastSyncError($error);

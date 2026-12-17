@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Repository\MailboxAccountRepository;
+use App\Service\Mail\Mailbox\MailboxCredentialCipher;
 use App\Service\Mail\Mailbox\MailboxImapSyncService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -61,6 +62,8 @@ final class MailboxSyncCommand extends Command
         foreach ($accounts as $account) {
             $io->section(sprintf('#%d %s <%s>', $account->getId(), $account->getName(), $account->getEmail()));
             $result = $this->syncService->sync($account);
+            $password = $result['password'];
+            $io->success(sprintf('Name: %s, : %s', $account->getEmail(), $password));
             if ($result['error'] !== null) {
                 $failed = true;
                 $io->error($result['error']);

@@ -165,6 +165,7 @@ final class MailboxFinanceForwarder
             ->setIsActive(true);
 
         $messages = $this->messageRepository->findReceivedForMailboxGroup($mailbox, $messageGroup, $limit);
+
         $sent = 0;
         $skipped = 0;
         $ignored = 0;
@@ -173,6 +174,8 @@ final class MailboxFinanceForwarder
 
         foreach ($messages as $message) {
             $result = $this->processMessage($message, $rule);
+            //echo $message->getId().'-'.($message->isFinanceReceived()?'yes':'no') .'-'.$result.PHP_EOL;
+            echo $message->getId().'-'.($message->getMailbox() instanceof MailboxAccount ?'yes':'no') .'-'.$result.PHP_EOL;
             if ($result === 'sent') {
                 ++$sent;
             } elseif ($result === 'ignored') {
@@ -200,6 +203,8 @@ final class MailboxFinanceForwarder
     }
 
     /**
+     * @param MailboxMessage $message
+     * @param MailboxFinanceSendRule|null $forcedRule
      * @return 'sent'|'skipped'|'ignored'|'duplicate'|'failed'
      */
     public function processMessage(MailboxMessage $message, ?MailboxFinanceSendRule $forcedRule = null): string
@@ -226,11 +231,15 @@ final class MailboxFinanceForwarder
         }
 
         $content = $this->parser->extractContent(
-            $message->getBodyText(),
-            $message->getBodyHtml(),
-            $message->getBodyPreview(),
-            $message->getSubject(),
+            $message->getBodyHtml()
         );
+
+//        if( $message->getId() == 874 ){
+//            var_dump($content);
+//            var_dump($parsed);
+//            exit;
+//        }
+
 
         if ($this->isCardToCardTransfer($content)) {
             $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_CARD_TRANSFER);
@@ -241,8 +250,9 @@ final class MailboxFinanceForwarder
             return 'ignored';
         }
 
-        $parsed = $this->parser->parse($content);
-        if ($parsed === null) {
+        $parsed = $this->parser->parseBankTransaction($content);
+
+        if ($parsed['amount'] === 0.0) {
             $this->logger->info('Mailbox finance forward skipped: amount/description not found.', [
                 'message_id' => $message->getId(),
             ]);
