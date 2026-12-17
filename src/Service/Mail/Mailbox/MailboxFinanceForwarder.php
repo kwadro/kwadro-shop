@@ -174,8 +174,6 @@ final class MailboxFinanceForwarder
 
         foreach ($messages as $message) {
             $result = $this->processMessage($message, $rule);
-            //echo $message->getId().'-'.($message->isFinanceReceived()?'yes':'no') .'-'.$result.PHP_EOL;
-            echo $message->getId().'-'.($message->getMailbox() instanceof MailboxAccount ?'yes':'no') .'-'.$result.PHP_EOL;
             if ($result === 'sent') {
                 ++$sent;
             } elseif ($result === 'ignored') {
@@ -233,13 +231,6 @@ final class MailboxFinanceForwarder
         $content = $this->parser->extractContent(
             $message->getBodyHtml()
         );
-
-//        if( $message->getId() == 874 ){
-//            var_dump($content);
-//            var_dump($parsed);
-//            exit;
-//        }
-
 
         if ($this->isCardToCardTransfer($content)) {
             $message->setFinanceStatus(MailboxMessage::FINANCE_STATUS_CARD_TRANSFER);
