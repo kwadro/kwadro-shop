@@ -533,6 +533,8 @@ class ProductService
                 continue;
             }
             $product->setSupplierDelete(true);
+            $product->setInStock(false);
+            $product->setStockQty(0);
             ++$count;
         }
 
