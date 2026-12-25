@@ -752,7 +752,7 @@ a {
 .shop-header-search {
     display: flex;
     flex: 1 1 220px;
-    max-width: 420px;
+    max-width: 640px;
     min-width: 180px;
     gap: .4rem;
 }
