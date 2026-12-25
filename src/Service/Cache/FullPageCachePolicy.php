@@ -17,6 +17,9 @@ final class FullPageCachePolicy
     public const MODE_SYMFONY = 'symfony';
     public const MODE_NGINX = 'nginx';
 
+    /** Live env names: Symfony default "prod" and this project's live "production". */
+    private const PRODUCTION_ENVS = ['prod', 'production'];
+
     /** @var list<string> */
     private const CACHEABLE_ROUTES = [
         'shop_home',
@@ -44,15 +47,21 @@ final class FullPageCachePolicy
     ) {
     }
 
-    /** Whether public/index.php should wrap the kernel in the PHP HttpCache. */
+    /**
+     * Whether public/index.php should wrap the kernel in the PHP HttpCache.
+     *
+     * @param array $context
+     * @return bool
+     */
     public static function isSymfonyCacheEnabled(array $context): bool
     {
         $enabled = filter_var($context['FPC_ENABLED'] ?? '1', \FILTER_VALIDATE_BOOL);
         $mode = (string) ($context['FPC_MODE'] ?? self::MODE_SYMFONY);
+        $env = (string) ($context['APP_ENV'] ?? 'dev');
 
         return $enabled
             && $mode === self::MODE_SYMFONY
-            && ($context['APP_ENV'] ?? 'dev') === 'prod'
+            && \in_array($env, self::PRODUCTION_ENVS, true)
             && (int) ($context['FPC_TTL'] ?? 300) > 0;
     }
 
