@@ -179,7 +179,7 @@ class LugiProductImportService
             $disabledSkuMap = array_fill_keys(array_map('mb_strtolower', $import->getDisabledSkus()), true);
             $count = 0;
             $this->productService->setMenuCategoryMoves($import->getMenuCategoryMoves());
-
+            $updatedSkus = [];
             while ($reader->read()) {
                 if ($reader->nodeType !== XMLReader::ELEMENT || $reader->localName !== 'offer') {
                     continue;
@@ -203,6 +203,7 @@ class LugiProductImportService
                 $productData['position'] = $categoryPositions[$categoryId];
                 $productData['status'] = true;
                 $sku = mb_strtolower($productData['sku']);
+                $updatedSkus[] = $sku;
                 $productData['force_disabled'] = isset($disabledSkuMap[$sku]);
                 $seenSkus[$sku] = true;
 

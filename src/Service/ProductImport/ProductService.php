@@ -4,6 +4,7 @@ namespace App\Service\ProductImport;
 
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Entity\ProductImportMode;
 use App\Entity\ProductOffer;
 use App\Entity\Supplier;
 use App\Repository\CategoryRepository;
@@ -521,15 +522,13 @@ class ProductService
             ->getResult();
 
         $count = 0;
+
         foreach ($products as $product) {
             if (!$product instanceof Product) {
                 continue;
             }
             $skuKey = mb_strtolower($product->getSku());
             if (isset($seenSkus[$skuKey])) {
-                continue;
-            }
-            if ($product->isSupplierDelete()) {
                 continue;
             }
             $product->setSupplierDelete(true);
